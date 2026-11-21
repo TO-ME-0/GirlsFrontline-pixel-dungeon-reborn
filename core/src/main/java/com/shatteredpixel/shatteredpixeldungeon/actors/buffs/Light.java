@@ -24,6 +24,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.custom.daynight.DayNightMode;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 
@@ -40,7 +41,7 @@ public class Light extends FlavourBuff {
 	public boolean attachTo( Char target ) {
 		if (super.attachTo( target )) {
 			if (Dungeon.level != null) {
-				target.viewDistance = Math.max( Dungeon.level.viewDistance, DISTANCE );
+				target.viewDistance = Math.max( DayNightMode.effectiveViewDistance(Dungeon.level.viewDistance), DISTANCE );
 				Dungeon.observe();
 			}
 			return true;
@@ -51,9 +52,9 @@ public class Light extends FlavourBuff {
 	
 	@Override
 	public void detach() {
-		target.viewDistance = Dungeon.level.viewDistance;
-		Dungeon.observe();
 		super.detach();
+		target.viewDistance = DayNightMode.effectiveViewDistance( Dungeon.level.viewDistance );
+		Dungeon.observe();
 	}
 
 	public void weaken( int amount ){

@@ -80,7 +80,8 @@ public class WndStartGame extends Window {
 	public enum GameMode{
 		NONE(0),
 		CHRISTMAS(1),
-		IDENTIFY(2);
+		IDENTIFY(2),
+		DAYNIGHT(3);
 		final int code;
         GameMode(int code) {
             this.code = code;
@@ -212,6 +213,10 @@ public class WndStartGame extends Window {
 				GamesInProgress.curSlot = slot;
 				InterlevelScene.seedCode=SPDSettings.seedCode();
 				Dungeon.GameMode = (long) Math.pow(2, mode.code());
+				//昼夜模式只在新存档创建时写入，旧存档加载时不会应用
+				if (SPDSettings.dayNightMode()) {
+					Dungeon.GameMode |= (long) Math.pow(2, GameMode.DAYNIGHT.code());
+				}
 				InterlevelScene.mode = InterlevelScene.Mode.DESCEND;
 				InterlevelScene.isStart=DeviceCompat.isDebug()|| SPDSettings.isChallenged(Challenges.TEST_MODE);
 				if (SPDSettings.intro()) {

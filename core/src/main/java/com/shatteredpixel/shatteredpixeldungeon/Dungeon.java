@@ -45,6 +45,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Blacksmith;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Ghost;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Wandmaker;
+import com.shatteredpixel.shatteredpixeldungeon.custom.daynight.DayNightMode;
 import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.items.DandelionOwner.Card;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
@@ -345,6 +346,7 @@ public class Dungeon {
 		Gregorian.LunarCheckDate();
 		
 		Statistics.reset();
+		DayNightMode.reset();
 		Notes.reset();
 
 		gold = 0;
@@ -552,7 +554,8 @@ public class Dungeon {
 		}
 		
 		Light light = hero().buff( Light.class );
-		hero().viewDistance = light == null ? level.viewDistance : Math.max( Light.DISTANCE, level.viewDistance );
+		int baseViewDistance = DayNightMode.effectiveViewDistance( level.viewDistance );
+		hero().viewDistance = light == null ? baseViewDistance : Math.max( Light.DISTANCE, baseViewDistance );
 		
 		hero().curAction = hero().lastAction = null;
 		observe();
@@ -965,6 +968,7 @@ public class Dungeon {
 
 	//default to recomputing based on max hero vision, in case vision just shrank/grew
 	public static void observe(){
+		DayNightMode.update();
 		int dist = Math.max(Dungeon.hero().viewDistance, 8);
 		// 女猎（隼）远视视野距离乘数（实现见 HuntressTalent）
 		dist *= HuntressTalent.farsightMultiplier(Dungeon.hero());

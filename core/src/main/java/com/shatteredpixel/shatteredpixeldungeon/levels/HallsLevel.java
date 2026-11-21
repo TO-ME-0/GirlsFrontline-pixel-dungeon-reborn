@@ -24,6 +24,7 @@ package com.shatteredpixel.shatteredpixeldungeon.levels;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.items.Torch;
+import com.shatteredpixel.shatteredpixeldungeon.custom.daynight.DayNightMode;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.HallsPainter;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
@@ -114,8 +115,11 @@ public class HallsLevel extends RegularLevel {
 	
 	@Override
 	public void create(int depth,int levelBranch) {
-		addItemToSpawn( new Torch() );
-		addItemToSpawn( new Torch() );
+		//昼夜模式统一由Level.create按0-2个随机刷新火把，避免额外固定发放
+		if (!DayNightMode.isEnabled()) {
+			addItemToSpawn( new Torch() );
+			addItemToSpawn( new Torch() );
+		}
 		super.create(depth,levelBranch);
 	}
 	

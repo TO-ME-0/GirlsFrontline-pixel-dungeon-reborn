@@ -13,6 +13,7 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.HeroIcon;
 import com.shatteredpixel.shatteredpixeldungeon.ui.canScrollRedButton;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndCardTree;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndWithCanScrollButton;
@@ -95,7 +96,16 @@ public class CardSelector extends Item {
         return selector;
     }
     public void coolDown( int coolDown ){
+        int before = coolDownLeft;
         coolDownLeft -= coolDown;
+        checkCooldownReady(before, coolDownLeft);
+    }
+    //冷却归零时给出一次提示（每段冷却只触发一次）
+    private void checkCooldownReady( int before, int after ){
+        if (before > 0 && after <= 0
+                && curCards.isEmpty() && curCardNum < 8){
+            GLog.p(Messages.get(CardSelector.class, "cd_ready"));
+        }
     }
     //选定一张卡：加入卡组、推进阶段、结算冷却，并触发卡牌效果。
     //新旧两个界面共用这段逻辑，保证抽卡规则完全一致。
@@ -336,8 +346,11 @@ public class CardSelector extends Item {
         public boolean act() {
             LockedFloor locked = target.buff(LockedFloor.class);
             boolean lock = locked != null && !locked.regenOn();
-            if (coolDownLeft > 0 && !lock)
+            if (coolDownLeft > 0 && !lock) {
+                int before = coolDownLeft;
                 coolDownLeft--;
+                checkCooldownReady(before, coolDownLeft);
+            }
             updateQuickslot();
             duration++;
             if (duration % 33333 == 0) {

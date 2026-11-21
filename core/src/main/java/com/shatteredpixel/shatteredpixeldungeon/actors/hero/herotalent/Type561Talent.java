@@ -28,6 +28,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.EquipLevelUp;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hunger;
+import com.shatteredpixel.shatteredpixeldungeon.custom.daynight.DayNightMode;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MindVision;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.SecondSightCooldown;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror;
@@ -241,7 +242,8 @@ public final class Type561Talent {
 	public static int viewDistanceBonus( Hero hero ){
 		if (hero.hasTalent(Talent.NIGHT_EXPERT)
 				&& (Dungeon.level.feeling == Level.Feeling.DARK
-				|| Dungeon.isChallenged(Challenges.DARKNESS)))
+				|| Dungeon.isChallenged(Challenges.DARKNESS)
+				|| DayNightMode.isNight()))
 			return 1;
 		return 0;
 	}

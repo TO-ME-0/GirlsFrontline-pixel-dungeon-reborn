@@ -63,6 +63,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.Stylus;
 import com.shatteredpixel.shatteredpixeldungeon.items.Torch;
+import com.shatteredpixel.shatteredpixeldungeon.custom.daynight.DayNightMode;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TalismanOfForesight;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TimekeepersHourglass;
 import com.shatteredpixel.shatteredpixeldungeon.items.keys.Key;
@@ -232,7 +233,13 @@ public abstract class Level implements Bundlable {
 
 				addItemToSpawn(Generator.random(Generator.Category.FOOD));
 
-				if (Dungeon.isChallenged(Challenges.DARKNESS)){
+				if (DayNightMode.isEnabled()) {
+					//昼夜模式：每层随机刷新0-2个火把，不再固定发放黑暗挑战火把
+					int torches = Random.Int(3);
+					for (int i = 0; i < torches; i++) {
+						addItemToSpawn(new Torch());
+					}
+				} else if (Dungeon.isChallenged(Challenges.DARKNESS)){
 					addItemToSpawn( new Torch() );
 				}
 
@@ -291,10 +298,15 @@ public abstract class Level implements Bundlable {
 							feeling = Feeling.GRASS;
 							break;
 						case 3:
-							feeling = Feeling.DARK;
-							addItemToSpawn(new Torch());
+							//昼夜模式不采用黑暗层氛围，由回合数决定昼夜
+							if (DayNightMode.isEnabled()) {
+								feeling = Feeling.NONE;
+							} else {
+								feeling = Feeling.DARK;
+								addItemToSpawn(new Torch());
 
-							viewDistance = Math.round(viewDistance/2f);
+								viewDistance = Math.round(viewDistance/2f);
+							}
 							break;
 						case 4:
 							feeling = Feeling.LARGE;
@@ -515,8 +527,14 @@ public abstract class Level implements Bundlable {
 		}
 
 		feeling = bundle.getEnum( FEELING, Feeling.class );
-		if (feeling == Feeling.DARK)
-			viewDistance = Math.round(viewDistance/2f);
+		if (feeling == Feeling.DARK) {
+			if (DayNightMode.isEnabled()) {
+				//昼夜模式不再保留黑暗层，读档时也将其取消
+				feeling = Feeling.NONE;
+			} else {
+				viewDistance = Math.round(viewDistance/2f);
+			}
+		}
 
 		if (bundle.contains( "mobs_to_spawn" )) {
 			for (Class<? extends Mob> mob : bundle.getClassArray("mobs_to_spawn")) {

@@ -110,6 +110,39 @@ public class SPDSettings extends GameSettings {
 		return getBoolean( KEY_XMAS_EGG, false );
 	}
 
+	//昼夜模式：由0层营地NPC开启，开启后新建的存档会启用昼夜循环（跨存档保留）
+
+	public static final String KEY_DAYNIGHT_MODE = "daynight_mode";
+
+	public static void dayNightMode( boolean value ) {
+		put( KEY_DAYNIGHT_MODE, value );
+	}
+
+	public static boolean dayNightMode() {
+		return getBoolean( KEY_DAYNIGHT_MODE, false );
+	}
+
+	//昼夜循环时长（单位：回合）。默认白天/夜晚各200回合，后续可在0层提供选项调整。
+
+	public static final String KEY_DAYNIGHT_DAY_LENGTH = "daynight_day_length";
+	public static final String KEY_DAYNIGHT_NIGHT_LENGTH = "daynight_night_length";
+
+	public static void dayNightDayLength( int value ) {
+		put( KEY_DAYNIGHT_DAY_LENGTH, Math.max(1, value) );
+	}
+
+	public static int dayNightDayLength() {
+		return Math.max(1, getInt( KEY_DAYNIGHT_DAY_LENGTH, 200 ));
+	}
+
+	public static void dayNightNightLength( int value ) {
+		put( KEY_DAYNIGHT_NIGHT_LENGTH, Math.max(1, value) );
+	}
+
+	public static int dayNightNightLength() {
+		return Math.max(1, getInt( KEY_DAYNIGHT_NIGHT_LENGTH, 200 ));
+	}
+
 	//机密商店购买的排行榜额外页数（跨存档保留；每页10条记录，含初始页数最多14页）
 
 	public static final String KEY_RANKING_EXTRA_PAGES = "shop_ranking_extra_pages";
