@@ -736,7 +736,15 @@ public class DriedRose extends Artifact {
 			return rose.weapon == item || rose.armor == item;
 		}
 
-		//used in some glyph calculations
+		//used in hit reason attribution and some glyph calculations
+		public MeleeWeapon weapon(){
+			if (rose != null){
+				return rose.weapon;
+			} else {
+				return null;
+			}
+		}
+
 		public Armor armor(){
 			if (rose != null){
 				return rose.armor;

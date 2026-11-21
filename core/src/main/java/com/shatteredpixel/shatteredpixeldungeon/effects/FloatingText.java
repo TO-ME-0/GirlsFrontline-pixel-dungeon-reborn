@@ -76,6 +76,9 @@ public class FloatingText extends RenderedTextBlock {
 	public static int MAGIC_DMG         = 2;
 	public static int PICK_DMG          = 3;
 
+	//减伤原因图标
+	public static int TENACITY          = 108;
+
 	//减益/持续伤害图标
 	public static int HUNGER    = 5;
 	public static int BURNING   = 6;
@@ -130,7 +133,7 @@ public class FloatingText extends RenderedTextBlock {
 	public static int MISS_TUFT = 81;
 	public static int MISS_RUN  = 82;
 
-	private Image icon;
+	private final ArrayList<Image> icons = new ArrayList<>();
 	private boolean iconLeft;
 
 	private float timeLeft;
@@ -161,7 +164,7 @@ public class FloatingText extends RenderedTextBlock {
 					t.y -= yMove;
 				}
 
-				if (icon != null){
+				for (Image icon : icons){
 					icon.alpha(p > 0.5f ? 1 : p * 2);
 					icon.y -= yMove;
 				}
@@ -172,24 +175,27 @@ public class FloatingText extends RenderedTextBlock {
 	@Override
 	protected synchronized void layout() {
 		super.layout();
-		if (icon != null){
-			if (iconLeft){
-				icon.x = left();
-			} else {
-				icon.x = left() + width() - icon.width();
+		if (!icons.isEmpty()){
+			float x = iconLeft ? left() : left() + width() - iconsWidth() - 0.5f;
+			for (Image icon : icons){
+				icon.x = PixelScene.align(Camera.main, x);
+				icon.y = PixelScene.align(Camera.main, top());
+				x += icon.width()-0.5f;
 			}
-			icon.x = PixelScene.align(Camera.main, icon.x);
-			icon.y = PixelScene.align(Camera.main, top());
 		}
+	}
+
+	private float iconsWidth(){
+		float width = 0;
+		for (Image icon : icons){
+			width += icon.width()-0.5f;
+		}
+		return width;
 	}
 
 	@Override
 	public float width() {
-		float width = super.width();
-		if (icon != null){
-			width += icon.width()-0.5f;
-		}
-		return width;
+		return super.width() + iconsWidth();
 	}
 
 	@Override
@@ -210,7 +216,15 @@ public class FloatingText extends RenderedTextBlock {
 	}
 
 	public void reset( float x, float y, String text, int color, int iconIdx, boolean left ) {
+		reset(x, y, text, color, new int[]{iconIdx}, left);
+	}
 
+	public void reset( float x, float y, String text, int color, int[] iconIdxs, boolean left ) {
+
+		for (Image icon : icons){
+			remove(icon);
+		}
+		icons.clear();
 		revive();
 
 		zoom( 1 / (float)PixelScene.defaultZoom );
@@ -218,17 +232,16 @@ public class FloatingText extends RenderedTextBlock {
 		text( text );
 		hardlight( color );
 
-		if (iconIdx != NO_ICON){
-			icon = new Image( Assets.Effects.TEXT_ICONS);
-			icon.frame(iconFilm.get(iconIdx));
-			add(icon);
-			iconLeft = left;
-			if (iconLeft){
-				align(RIGHT_ALIGN);
+		iconLeft = left;
+		for (int iconIdx : iconIdxs){
+			if (iconIdx != NO_ICON){
+				Image icon = new Image( Assets.Effects.TEXT_ICONS);
+				icon.frame(iconFilm.get(iconIdx));
+				add(icon);
+				icons.add(icon);
 			}
-		} else {
-			icon = null;
 		}
+		align(!icons.isEmpty() && iconLeft ? RIGHT_ALIGN : LEFT_ALIGN);
 
 		setPos(
 			PixelScene.align( Camera.main, x - width() / 2),
@@ -249,12 +262,16 @@ public class FloatingText extends RenderedTextBlock {
 	}
 
 	public static void show( float x, float y, int key, String text, int color, int iconIdx, boolean left ) {
+		show(x, y, key, text, color, new int[]{iconIdx}, left);
+	}
+
+	public static void show( float x, float y, int key, String text, int color, int[] iconIdxs, boolean left ) {
 		Game.runOnRenderThread(new Callback() {
 			@Override
 			public void call() {
 				FloatingText txt = GameScene.status();
 				if (txt != null){
-					txt.reset(x, y, text, color, iconIdx, left);
+					txt.reset(x, y, text, color, iconIdxs, left);
 					if (key != -1) push(txt, key);
 				}
 			}
@@ -305,19 +322,25 @@ public class FloatingText extends RenderedTextBlock {
 	// 不过……大体上能用。
 
 	public static int getHitReasonIcon(Char attacker, float accRoll, Char defender, float defRoll){
+		int[] icons = getHitReasonIcons(attacker, accRoll, defender, defRoll);
+		return icons.length == 0 ? NO_ICON : icons[icons.length-1];
+	}
+
+	public static int[] getHitReasonIcons(Char attacker, float accRoll, Char defender, float defRoll){
 		HashMap<Integer, Float> hitReasons = new HashMap<>();
 
 		//先处理若干必定命中的情况
 		if (accRoll == Char.INFINITE_ACCURACY && attacker.invisible > 0){
-			return HIT_SUPR;
+			return new int[]{HIT_SUPR};
 		}
 		if (defRoll == 0 && defender instanceof Mob && ((Mob) defender).surprisedBy(attacker)){
-			return HIT_SUPR;
+			return new int[]{HIT_SUPR};
 		}
 
 		KindOfWeapon wep = null;
 		if (attacker instanceof Hero) wep = ((Hero) attacker).belongings.weapon();
 		if (attacker instanceof SksStatue) wep = ((SksStatue)attacker).weapon();
+		if (attacker instanceof DriedRose.GhostHero) wep = ((DriedRose.GhostHero)attacker).weapon();
 
 		Armor arm = null;
 		if (defender instanceof Hero) arm = ((Hero) defender).belongings.armor();
@@ -327,7 +350,7 @@ public class FloatingText extends RenderedTextBlock {
 
 		//最后一项检查
 		if (defRoll == 0 && arm != null && arm.hasGlyph(Stone.class, defender)){
-			return HIT_ARM;
+			return new int[]{HIT_ARM};
 		}
 
 		//命中提升（始终>1）
@@ -364,7 +387,7 @@ public class FloatingText extends RenderedTextBlock {
 		//英雄眩晕时闪避减半；怪物眩晕则视为必定命中
 		if (defender.paralysed > 0)  {
 			if (defender instanceof Hero)   hitReasons.put(HIT_SUPR, 0.5f);
-			else                            return HIT_SUPR;
+			else                            return new int[]{HIT_SUPR};
 		}
 
 		//按修正幅度从大到小排序
@@ -378,25 +401,33 @@ public class FloatingText extends RenderedTextBlock {
 			}
 		});
 
+		ArrayList<Integer> contributingReasons = new ArrayList<>();
 		for (Integer reason : sortedReasons){
+			contributingReasons.add(reason);
 			if (hitReasons.get(reason) >= 1f) {
 				accRoll /= hitReasons.get(reason);
 			} else {
 				defRoll /= hitReasons.get(reason);
 			}
 			if (accRoll < defRoll){
-				return reason;
+				return toIconArray(contributingReasons);
 			}
 		}
-		return -1;
+		return new int[0];
 	}
 
 	public static int getMissReasonIcon(Char attacker, float accRoll, Char defender, float defRoll){
+		int[] icons = getMissReasonIcons(attacker, accRoll, defender, defRoll);
+		return icons.length == 0 ? NO_ICON : icons[icons.length-1];
+	}
+
+	public static int[] getMissReasonIcons(Char attacker, float accRoll, Char defender, float defRoll){
 		HashMap<Integer, Float> missReasons = new HashMap<>();
 
 		KindOfWeapon wep = null;
 		if (attacker instanceof Hero) wep = ((Hero) attacker).belongings.weapon();
 		if (attacker instanceof SksStatue) wep = ((SksStatue)attacker).weapon();
+		if (attacker instanceof DriedRose.GhostHero) wep = ((DriedRose.GhostHero)attacker).weapon();
 
 		Armor arm = null;
 		if (defender instanceof Hero) arm = ((Hero) defender).belongings.armor();
@@ -445,16 +476,26 @@ public class FloatingText extends RenderedTextBlock {
 			}
 		});
 
+		ArrayList<Integer> contributingReasons = new ArrayList<>();
 		for (Integer reason : sortedReasons){
+			contributingReasons.add(reason);
 			if (missReasons.get(reason) >= 1f) {
 				defRoll /= missReasons.get(reason);
 			} else {
 				accRoll /= missReasons.get(reason);
 			}
 			if (defRoll < accRoll){
-				return reason;
+				return toIconArray(contributingReasons);
 			}
 		}
-		return -1;
+		return new int[0];
+	}
+
+	private static int[] toIconArray(ArrayList<Integer> icons){
+		int[] result = new int[icons.size()];
+		for (int i = 0; i < icons.size(); i++){
+			result[i] = icons.get(i);
+		}
+		return result;
 	}
 }

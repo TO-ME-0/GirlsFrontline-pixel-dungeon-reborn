@@ -218,6 +218,10 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 	}
 
 	public void showStatusWithIcon( int color, String text, int icon, Object... args ) {
+		showStatusWithIcons(color, text, new int[]{icon}, args);
+	}
+
+	public void showStatusWithIcons( int color, String text, int[] icons, Object... args ) {
 		if (visible) {
 			if (args.length > 0) {
 				text = Messages.format( text, args );
@@ -225,9 +229,9 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 			float x = destinationCenter().x;
 			float y = destinationCenter().y - height()/2f;
 			if (ch != null) {
-				FloatingText.show( x, y, ch.pos, text, color, icon, true );
+				FloatingText.show( x, y, ch.pos, text, color, icons, true );
 			} else {
-				FloatingText.show( x, y, -1, text, color, icon, true );
+				FloatingText.show( x, y, -1, text, color, icons, true );
 			}
 		}
 	}

@@ -35,6 +35,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.Torch;
+import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.CrackedSpyglass;
 import com.shatteredpixel.shatteredpixeldungeon.levels.builders.Builder;
 import com.shatteredpixel.shatteredpixeldungeon.levels.builders.FigureEightBuilder;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.MiningLevelPainter;
@@ -208,6 +209,16 @@ public class MiningLevel extends CavesLevel {
 					losBlocking[cell] = false;
 				}
 				drop( new Torch(), cell );
+			}
+		}
+		try (Rng.Scope s = Rng.nextSubstream()) {
+			for (int i = 0; i < CrackedSpyglass.extraLootChance(); i++) {
+				int cell = randomDropCell();
+				if (map[cell] == Terrain.HIGH_GRASS || map[cell] == Terrain.FURROWED_GRASS) {
+					map[cell] = Terrain.GRASS;
+					losBlocking[cell] = false;
+				}
+				drop(Generator.randomUsingDefaults(), cell).setRoom(Heap.Room.Glass).opacityReroll();
 			}
 		}
 	}

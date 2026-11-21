@@ -25,6 +25,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Electricity;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.StormCloud;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ToxicGas;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Adrenaline;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AllyBuff;
@@ -40,6 +41,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Chill;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Corrosion;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Corruption;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Doom;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Dread;
@@ -80,7 +82,10 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.herotalent.MageTalen
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.herotalent.RogueTalent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.rogue.DeathMark;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.warrior.Endure;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.CrystalSpire;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Disloli;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Elemental;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollGeomancer;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.ImmortalShieldAffecter;
 import com.shatteredpixel.shatteredpixeldungeon.items.DandelionOwner.CardCalculator;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
@@ -88,7 +93,9 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.XArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.AntiMagic;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Potential;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Viscosity;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfCleansing;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfTenacity;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRetribution;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation;
@@ -109,6 +116,8 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.Shoc
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Door;
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.GeyserTrap;
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.GnollRockfallTrap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.GrimTrap;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -481,15 +490,15 @@ public abstract class Char extends Actor {
 		} else {
 
 			if (enemy.sprite != null){
-				if (hitMissIcon != -1){
+				if (hitMissIcons.length > 0){
 					//dooking是雪貂发出的俏皮叫声，类似低音的啁啾
 					// 这个梗没法翻译，仅保留英文原文
-					if (hitMissIcon == FloatingText.MISS_TUFT && Messages.lang() == Languages.ENGLISH && Random.Int(10) == 0) {
-						enemy.sprite.showStatusWithIcon(CharSprite.NEUTRAL, "dooked", hitMissIcon);
+					if (hitMissIcons.length == 1 && hitMissIcons[0] == FloatingText.MISS_TUFT && Messages.lang() == Languages.ENGLISH && Random.Int(10) == 0) {
+						enemy.sprite.showStatusWithIcons(CharSprite.NEUTRAL, "dooked", hitMissIcons);
 					} else {
-						enemy.sprite.showStatusWithIcon(CharSprite.NEUTRAL, enemy.defenseVerb(), hitMissIcon);
+						enemy.sprite.showStatusWithIcons(CharSprite.NEUTRAL, enemy.defenseVerb(), hitMissIcons);
 					}
-					hitMissIcon = -1;
+					hitMissIcons = new int[0];
 				} else {
 					enemy.sprite.showStatus( CharSprite.NEUTRAL, enemy.defenseVerb() );
 				}
@@ -525,10 +534,10 @@ public abstract class Char extends Actor {
 		//if accuracy or evasion are large enough, treat them as infinite.
 		//note that infinite evasion beats infinite accuracy
 		if (defStat >= INFINITE_EVASION){
-			hitMissIcon = FloatingText.getMissReasonIcon(attacker, acuStat, defender, INFINITE_EVASION);
+			hitMissIcons = FloatingText.getMissReasonIcons(attacker, acuStat, defender, INFINITE_EVASION);
 			return false;
 		} else if (acuStat >= INFINITE_ACCURACY){
-			hitMissIcon = FloatingText.getHitReasonIcon(attacker, INFINITE_ACCURACY, defender, defStat);
+			hitMissIcons = FloatingText.getHitReasonIcons(attacker, INFINITE_ACCURACY, defender, defStat);
 			return true;
 		}
 
@@ -559,15 +568,15 @@ public abstract class Char extends Actor {
 		defRoll *= FerretTuft.evasionMultiplier();
 
 		if ((acuRoll * accMulti) >= defRoll){
-			hitMissIcon = FloatingText.getHitReasonIcon(attacker, acuRoll*accMulti, defender, defRoll);
+			hitMissIcons = FloatingText.getHitReasonIcons(attacker, acuRoll*accMulti, defender, defRoll);
 			return true;
 		} else {
-			hitMissIcon = FloatingText.getMissReasonIcon(attacker, acuRoll*accMulti, defender, defRoll);
+			hitMissIcons = FloatingText.getMissReasonIcons(attacker, acuRoll*accMulti, defender, defRoll);
 			return false;
 		}
 	}
 
-	private static int hitMissIcon = -1;
+	private static int[] hitMissIcons = new int[0];
 
 	public int attackSkill( Char target ) {
 		return 0;
@@ -706,6 +715,8 @@ public abstract class Char extends Actor {
 		}
 
 		Class<?> srcClass = src.getClass();
+		boolean tenacityActive = dmg > 0 && ((this instanceof Hero && RingOfTenacity.damageMultiplier(this) < 1f)
+				|| RingOfTenacity.resist(this, srcClass) < 1f);
 		if (isImmune( srcClass )) {
 			dmg = 0;
 		} else {
@@ -739,11 +750,53 @@ public abstract class Char extends Actor {
 		HP -= dmg;
 
 		if (sprite != null) {
-			sprite.showStatus(HP > HT / 2 ?
-							CharSprite.WARNING :
-							CharSprite.NEGATIVE,
-					Integer.toString(dmg + shielded));
+			//默认使用物理伤害图标，再按伤害来源细分
+			int icon = FloatingText.PHYS_DMG;
+			if (NO_ARMOR_PHYSICAL_SOURCES.contains(src.getClass()))     icon = FloatingText.PHYS_DMG_NO_BLOCK;
+			if (AntiMagic.RESISTS.contains(src.getClass()))             icon = FloatingText.MAGIC_DMG;
+			if (src instanceof Pickaxe)                                 icon = FloatingText.PICK_DMG;
+
+			//狙击手远程攻击无视护甲
+			if (src == Dungeon.hero()
+					&& Dungeon.hero().subClass == HeroSubClass.SNIPER
+					&& !Dungeon.level.adjacent(Dungeon.hero().pos, pos)
+					&& Dungeon.hero().belongings.weapon() instanceof MissileWeapon){
+				icon = FloatingText.PHYS_DMG_NO_BLOCK;
+			}
+
+			if (src instanceof Hunger)                                  icon = FloatingText.HUNGER;
+			if (src instanceof Burning)                                 icon = FloatingText.BURNING;
+			if (src instanceof Chill || src instanceof Frost)           icon = FloatingText.FROST;
+			if (src instanceof GeyserTrap || src instanceof StormCloud) icon = FloatingText.WATER;
+			if (src instanceof Electricity)                             icon = FloatingText.SHOCKING;
+			if (src instanceof Bleeding)                                icon = FloatingText.BLEEDING;
+			if (src instanceof ToxicGas)                                icon = FloatingText.TOXIC;
+			if (src instanceof Corrosion)                               icon = FloatingText.CORROSION;
+			if (src instanceof Poison)                                  icon = FloatingText.POISON;
+			if (src instanceof Ooze)                                    icon = FloatingText.OOZE;
+			if (src instanceof Viscosity.DeferedDamage)                 icon = FloatingText.DEFERRED;
+			if (src instanceof Corruption)                              icon = FloatingText.CORRUPTION;
+
+			boolean physical = icon == FloatingText.PHYS_DMG || icon == FloatingText.PHYS_DMG_NO_BLOCK;
+			boolean showTenacity = tenacityActive && dmg + shielded > 0;
+			if (physical && hitMissIcons.length > 0){
+				int extraIcons = showTenacity ? 1 : 0;
+				int[] icons = Arrays.copyOf(hitMissIcons, hitMissIcons.length + extraIcons);
+				if (icon == FloatingText.PHYS_DMG_NO_BLOCK){
+					for (int i = 0; i < hitMissIcons.length; i++){
+						icons[i] += 18; //破甲图标位于额外一行
+					}
+				}
+				if (showTenacity) icons[icons.length-1] = FloatingText.TENACITY;
+				sprite.showStatusWithIcons(HP > HT / 2 ? CharSprite.WARNING : CharSprite.NEGATIVE,
+						Integer.toString(dmg + shielded), icons);
+			} else {
+				if (showTenacity) icon = FloatingText.TENACITY;
+				sprite.showStatusWithIcon(HP > HT / 2 ? CharSprite.WARNING : CharSprite.NEGATIVE,
+						Integer.toString(dmg + shielded), icon);
+			}
 		}
+		hitMissIcons = new int[0];
 
 		if (HP < 0) HP = 0;
 
@@ -752,6 +805,20 @@ public abstract class Char extends Actor {
 		} else if (HP == 0 && buff(DeathMark.DeathMarkTracker.class) != null){
 			DeathMark.processFearTheReaper(this);
 		}
+	}
+
+	//这些物理伤害来源不经过护甲，使用破甲图标
+	private static final HashSet<Class> NO_ARMOR_PHYSICAL_SOURCES = new HashSet<>();
+	static {
+		NO_ARMOR_PHYSICAL_SOURCES.add(CrystalSpire.SpireSpike.class);
+		NO_ARMOR_PHYSICAL_SOURCES.add(GnollGeomancer.Boulder.class);
+		NO_ARMOR_PHYSICAL_SOURCES.add(GnollGeomancer.GnollRockFall.class);
+		NO_ARMOR_PHYSICAL_SOURCES.add(GnollRockfallTrap.class);
+		NO_ARMOR_PHYSICAL_SOURCES.add(Disloli.KingDamager.class);
+		NO_ARMOR_PHYSICAL_SOURCES.add(Disloli.Summoning.class);
+		NO_ARMOR_PHYSICAL_SOURCES.add(LifeLink.class);
+		NO_ARMOR_PHYSICAL_SOURCES.add(Chasm.class);
+		NO_ARMOR_PHYSICAL_SOURCES.add(Heap.class);
 	}
 
 	public void destroy() {
