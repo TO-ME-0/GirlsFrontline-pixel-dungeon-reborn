@@ -41,6 +41,9 @@ import com.watabou.utils.Random;
 public class VaultGolem extends Mob {
 
 	{
+		//金库潜行玩法：固定巡逻点 + 锥形视野，不会追出房间
+		activateStealthGameplayBehaviour();
+
 		//reborn 无 GolemSprite，以 ArmoredStatueSprite 代替
 		spriteClass = ArmoredStatueSprite.class;
 

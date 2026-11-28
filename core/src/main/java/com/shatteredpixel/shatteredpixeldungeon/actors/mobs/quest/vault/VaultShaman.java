@@ -47,6 +47,9 @@ import com.watabou.utils.Random;
 public class VaultShaman extends Mob implements Callback {
 
 	{
+		//金库潜行玩法：固定巡逻点 + 锥形视野，不会追出房间
+		activateStealthGameplayBehaviour();
+
 		//reborn 无 ShamanSprite，以 NecromancerSprite 代替（zap 视觉退化为普通 zap 动画）
 		spriteClass = NecromancerSprite.class;
 

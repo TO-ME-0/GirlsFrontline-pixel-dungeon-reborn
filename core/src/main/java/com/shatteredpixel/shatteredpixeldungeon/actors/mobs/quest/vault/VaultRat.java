@@ -29,6 +29,9 @@ import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 public class VaultRat extends Rat {
 
 	{
+		//金库潜行玩法：固定巡逻点 + 锥形视野，不会追出房间
+		activateStealthGameplayBehaviour();
+
 		defenseSkill = 18;
 
 		maxLvl = 30;

@@ -146,7 +146,7 @@ public class VaultTokensRoom extends VaultLongRoom {
 		}
 		int idx = Random.Int(4);
 		enemy.pos = wanderPositions[idx];
-		//reborn 的 Mob 无 setupStealthGameplayWanderPositions（4.0 潜行巡逻 API），敌人固定站在初始点巡逻
+		enemy.setupStealthGameplayWanderPositions(wanderPositions, idx);
 		enemy.state = enemy.WANDERING;
 		level.mobs.add(enemy);
 

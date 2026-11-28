@@ -60,6 +60,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.LloydsBeacon;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.MasterThievesArmband;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TalismanOfForesight;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TimekeepersHourglass;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfWealth;
@@ -86,6 +87,7 @@ import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.PathFinder;
+import com.watabou.utils.PointF;
 import com.watabou.utils.Random;
 import com.watabou.utils.Reflection;
 
@@ -114,9 +116,21 @@ public abstract class Mob extends Char implements MobDamage {
 	public AiState SLEEPING     = new Sleeping();
 	public AiState HUNTING		= new Hunting();
 	public AiState WANDERING	= new Wandering();
+	public AiState INVESTIGATING= new Investigating();
 	public AiState FLEEING		= new Fleeing();
 	public AiState PASSIVE		= new Passive();
 	public AiState state = SLEEPING;
+
+	//金库“潜行玩法”状态（对应 4.0 的 StealthGameplay AI，仅金库怪物启用）：
+	//怪物只在自己房间的固定巡逻点间移动，且按朝向/距离的锥形视野发现玩家，不会追出房间
+	protected boolean usingStealthGamePlay;
+	//首次发现玩家当回合的警觉概率更低
+	private int investigatingTurns;
+	//巡逻点与当前下标（由金库房间在生成怪物时写入）
+	private int wanderPosIdx;
+	private int[] wanderPositions;
+	//上一次移动前的位置，用于潜行时的朝向判定
+	protected int previousPos = -1;
 	
 	public Class<? extends CharSprite> spriteClass;
 
@@ -150,6 +164,10 @@ public abstract class Mob extends Char implements MobDamage {
 	private static final String TARGET	= "target";
 	private static final String MAX_LVL	= "max_lvl";
 	private static final String HERO_DAMAGED = "hero_damaged";
+	private static final String USING_STEALTH = "using_stealth";
+	private static final String INVEST_TURNS = "invest_turns";
+	private static final String WANDER_POSITIONS = "wander_positions";
+	private static final String WANDER_POS_IDX = "wander_pos_idx";
 	@Override
 	public void storeInBundle( Bundle bundle ) {
 		
@@ -160,11 +178,31 @@ public abstract class Mob extends Char implements MobDamage {
 		bundle.put( TARGET, target );
 		bundle.put( MAX_LVL, maxLvl );
 		bundle.put( HERO_DAMAGED, heroDamaged );
+
+		bundle.put( USING_STEALTH, usingStealthGamePlay );
+		if (usingStealthGamePlay){
+			bundle.put(INVEST_TURNS, investigatingTurns);
+			if (wanderPositions != null){
+				bundle.put(WANDER_POSITIONS, wanderPositions);
+				bundle.put(WANDER_POS_IDX, wanderPosIdx);
+			}
+		}
 	}
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
 		
 		super.restoreFromBundle( bundle );
+
+		//必须在还原 state 之前切到潜行 AI，否则读档后怪物又退回普通追猎逻辑
+		if (bundle.getBoolean(USING_STEALTH)) {
+			activateStealthGameplayBehaviour();
+
+			investigatingTurns = bundle.getInt(INVEST_TURNS);
+			if (bundle.contains(WANDER_POSITIONS)) {
+				wanderPositions = bundle.getIntArray(WANDER_POSITIONS);
+				wanderPosIdx = bundle.getInt(WANDER_POS_IDX);
+			}
+		}
 
 		state = restoreState(bundle.getString( STATE ));
 
@@ -180,6 +218,8 @@ public abstract class Mob extends Char implements MobDamage {
 			bundle.put( STATE, Sleeping.TAG );
 		else if (state == WANDERING)
 			bundle.put( STATE, Wandering.TAG );
+		else if (state == INVESTIGATING)
+			bundle.put( STATE, Investigating.TAG );
 		else if (state == HUNTING)
 			bundle.put( STATE, Hunting.TAG );
 		else if (state == FLEEING)
@@ -193,6 +233,8 @@ public abstract class Mob extends Char implements MobDamage {
 				return SLEEPING;
 			case Wandering.TAG:
 				return WANDERING;
+			case Investigating.TAG:
+				return INVESTIGATING;
 			case Hunting.TAG:
 				return HUNTING;
 			case Fleeing.TAG:
@@ -1037,14 +1079,14 @@ public abstract class Mob extends Char implements MobDamage {
 
 			if (enemyInFOV) {
 
-				float enemyStealth = enemy.stealth();
+				float chance = detectionChance(enemy);
 
 				// 盗贼（UMP9）无声步伐：距离足够远时无法察觉潜行英雄（实现见 RogueTalent）
 				if (enemy instanceof Hero && RogueTalent.silentStepsConceals((Hero) enemy, Dungeon.level.distance(pos, enemy.pos))) {
-					enemyStealth = Float.POSITIVE_INFINITY;
+					chance = 0;
 				}
 
-				if (Random.Float( distance( enemy ) + enemyStealth ) < 1) {
+				if (Random.Float() < chance) {
 					awaken(enemyInFOV);
 					//同上：未成功醒来时必须消耗时间
 					if (state == SLEEPING){
@@ -1061,6 +1103,11 @@ public abstract class Mob extends Char implements MobDamage {
 			return true;
 		}
 
+		//默认概率为 1/(距离 + 潜行值)
+		protected float detectionChance( Char enemy ){
+			return 1 / (distance( enemy ) + enemy.stealth());
+		}
+
 		protected void awaken( boolean enemyInFOV ){
 			if (enemyInFOV) {
 				enemySeen = true;
@@ -1070,7 +1117,7 @@ public abstract class Mob extends Char implements MobDamage {
 			} else {
 				notice();
 				state = WANDERING;
-				target = Dungeon.level.randomDestination( Mob.this );
+				target = ((Wandering)WANDERING).randomDestination();
 			}
 
 			if (alignment == Alignment.ENEMY && Dungeon.isChallenged(Challenges.SWARM_INTELLIGENCE)) {
@@ -1092,7 +1139,7 @@ public abstract class Mob extends Char implements MobDamage {
 
 		@Override
 		public boolean act( boolean enemyInFOV, boolean justAlerted ) {
-			if (enemyInFOV && (justAlerted || Random.Float( distance( enemy ) / 2f + enemy.stealth() ) < 1)) {
+			if (enemyInFOV && (justAlerted || Random.Float() < detectionChance(enemy))) {
 
 				return noticeEnemy();
 
@@ -1101,6 +1148,16 @@ public abstract class Mob extends Char implements MobDamage {
 				return continueWandering();
 
 			}
+		}
+
+		//默认概率为 1/(距离/2 + 潜行值)
+		protected float detectionChance( Char enemy ){
+			return 1 / (distance( enemy ) / 2f + enemy.stealth());
+		}
+
+		//游荡目标点：默认全层随机（潜行玩法下会改为房间内的固定巡逻点）
+		protected int randomDestination(){
+			return Dungeon.level.randomDestination( Mob.this );
 		}
 		
 		protected boolean noticeEnemy(){
@@ -1132,13 +1189,37 @@ public abstract class Mob extends Char implements MobDamage {
 				spendMove( 1 / speed() );
 				return moveSprite( oldPos, pos );
 			} else {
-				target = Dungeon.level.randomDestination( Mob.this );
+				target = randomDestination();
 				spendMove( TICK );
 			}
 			
 			return true;
 		}
 		
+	}
+
+	//本质上是“更积极的游荡”：目标位置会像狩猎一样跟随敌人更新，
+	// 但走到最后已知位置附近（1 格内）就会放弃——金库潜行玩法专用
+	protected class Investigating extends Wandering {
+
+		public static final String TAG	= "INVESTIGATING";
+
+		@Override
+		public boolean act(boolean enemyInFOV, boolean justAlerted) {
+			if (enemyInFOV){
+				target = enemy.pos;
+			} else {
+				//在到达最后已知位置“之前”就丢失目标
+				if (Dungeon.level.distance(pos, target) <= 1){
+					sprite.showLost();
+					state = WANDERING;
+					target = randomDestination();
+					spend( TICK );
+					return true;
+				}
+			}
+			return super.act(enemyInFOV, justAlerted);
+		}
 	}
 
 	protected class Hunting implements AiState {
@@ -1163,7 +1244,7 @@ public abstract class Mob extends Char implements MobDamage {
 				} else if (enemy == null) {
 					sprite.showLost();
 					state = WANDERING;
-					target = Dungeon.level.randomDestination( Mob.this );
+					target = ((Wandering)WANDERING).randomDestination();
 					spendMove( TICK );
 					return true;
 				}
@@ -1194,7 +1275,7 @@ public abstract class Mob extends Char implements MobDamage {
 					if (!enemyInFOV) {
 						sprite.showLost();
 						state = WANDERING;
-						target = Dungeon.level.randomDestination( Mob.this );
+						target = ((Wandering)WANDERING).randomDestination();
 					}
 					return true;
 				}
@@ -1247,6 +1328,175 @@ public abstract class Mob extends Char implements MobDamage {
 			enemySeen = enemyInFOV;
 			spendMove( TICK );
 			return true;
+		}
+	}
+
+	// ===== 金库潜行玩法（对应 4.0 的 StealthGameplay AI）=====
+	//由金库怪物在构造时调用，切换为“房间固定巡逻点 + 朝向锥形视野”的潜行行为：
+	//怪物不会主动追出房间，发现玩家后先进入调查（走到最后已知位置附近就放弃）
+	public void activateStealthGameplayBehaviour(){
+		if (!usingStealthGamePlay) {
+			usingStealthGamePlay = true;
+
+			AiState oldInvestigating = INVESTIGATING;
+			INVESTIGATING = new StealthGameplayInvestigating();
+			if (state == oldInvestigating) {
+				state = INVESTIGATING;
+			}
+
+			AiState oldWander = WANDERING;
+			WANDERING = new StealthGameplayWandering();
+			if (state == oldWander) {
+				state = WANDERING;
+			}
+
+			AiState oldSleep = SLEEPING;
+			SLEEPING = new StealthGameplaySleeping();
+			if (state == oldSleep){
+				state = SLEEPING;
+			}
+		}
+	}
+
+	public void setupStealthGameplayWanderPositions(int[] wanderPositions, int startingIdx){
+		this.wanderPositions = wanderPositions;
+		wanderPosIdx = startingIdx;
+	}
+
+	//发现玩家后转为调查状态，并让玩家知晓已被发现（即使怪物不在视野内）
+	//4.0 此处还会显示 “?” 图标，reborn 无 Investigate 表情资源，故省略该视觉表现
+	protected void noticeInvestigate(){
+		alerted = false;
+		state = INVESTIGATING;
+		investigatingTurns = 0;
+		if (!Dungeon.level.heroFOV[pos]){
+			Buff.affect(Dungeon.hero(), TalismanOfForesight.CharAwareness.class, 1f).charID = id();
+		}
+	}
+
+	protected class StealthGameplayInvestigating extends Investigating {
+
+		@Override
+		public boolean act(boolean enemyInFOV, boolean justAlerted) {
+			if (enemyInFOV){
+				investigatingTurns++;
+			} else {
+				investigatingTurns = 0;
+			}
+			return super.act(enemyInFOV, justAlerted);
+		}
+
+		//基础概率为 1/(距离/2 + 潜行值)，但刚发现玩家的那一回合概率更低
+		@Override
+		protected float detectionChance( Char enemy ){
+			float chance = 1 / (distance( enemy ) / 2f + enemy.stealth());
+			if (investigatingTurns == 1 && chance <= 1){
+				chance -= 0.33f;
+			}
+			return chance;
+		}
+	}
+
+	//潜行游荡：只在房间预置的巡逻点间往返，并按朝向锥形视野发现玩家
+	protected class StealthGameplayWandering extends Wandering {
+
+		@Override
+		protected float detectionChance( Char enemy ){
+			//未移动或刚被放置时，按普通睡眠概率感知
+			if (previousPos == -1 || !Dungeon.level.adjacent(pos, previousPos)){
+				return 1 / (distance( enemy ) + enemy.stealth());
+			}
+
+			float movementDir = PointF.angle(Dungeon.level.cellToPoint(previousPos), Dungeon.level.cellToPoint(pos))/PointF.G2R;
+			float enemyDir = PointF.angle(Dungeon.level.cellToPoint(pos), Dungeon.level.cellToPoint(enemy.pos))/PointF.G2R;
+			//位于移动方向 75° 视野锥且 6 格内：普通游荡概率
+			if (Math.abs(enemyDir - movementDir) <= 37.5f && Dungeon.level.distance(pos, enemy.pos) <= 6){
+				return 1 / (distance( enemy ) / 2f + enemy.stealth());
+			//位于移动方向 150° 视野锥内：普通睡眠概率
+			} else if (Math.abs(enemyDir - movementDir) <= 75f){
+				return 1 / (distance( enemy ) + enemy.stealth());
+			//其余方向：极低概率，3 格以外基本发现不了
+			} else {
+				float chance = 1 / (float)Math.pow((distance( enemy ) + enemy.stealth()), 3);
+				if (chance < 0.1f){
+					return 0;
+				} else {
+					return chance;
+				}
+			}
+		}
+
+		@Override
+		protected boolean noticeEnemy() {
+			//沿用基础逻辑（含群智联动），再改为调查状态
+			super.noticeEnemy();
+			noticeInvestigate();
+			spend(TICK);
+			return true;
+		}
+
+		@Override
+		protected boolean continueWandering(){
+			//记录移动前的位置，供朝向判定使用
+			previousPos = pos;
+			return super.continueWandering();
+		}
+
+		@Override
+		protected int randomDestination() {
+			//没有巡逻点信息时原地待命
+			if (wanderPositions == null){
+				wanderPositions = new int[1];
+				wanderPositions[0] = pos;
+			}
+
+			int wanderPos = wanderPositions[wanderPosIdx];
+			if (wanderPos == pos) {
+				if (wanderPositions.length > 1) {
+					wanderPosIdx++;
+					if (wanderPosIdx == wanderPositions.length) {
+						wanderPosIdx = 0;
+					}
+					wanderPos = wanderPositions[wanderPosIdx];
+				} else {
+					//重置，表示怪物原地环顾
+					previousPos = pos;
+					sprite.idle();
+				}
+			}
+			return wanderPos;
+		}
+	}
+
+	//潜行睡眠：发现概率为 1/(距离 + 潜行值)^2，低于 10% 直接视为发现不了
+	protected class StealthGameplaySleeping extends Sleeping {
+
+		@Override
+		public boolean act(boolean enemyInFOV, boolean justAlerted) {
+			if (wanderPositions == null){
+				wanderPositions = new int[1];
+				wanderPositions[0] = pos;
+			}
+			return super.act(enemyInFOV, justAlerted);
+		}
+
+		@Override
+		protected void awaken(boolean enemyInFOV) {
+			super.awaken(enemyInFOV);
+			//原本会直接进入追猎，潜行玩法下改为先调查
+			if (state == HUNTING){
+				noticeInvestigate();
+			}
+		}
+
+		@Override
+		protected float detectionChance( Char enemy ){
+			float chance = 1 / (float)Math.pow((distance( enemy ) + enemy.stealth()), 2);
+			if (chance < 0.1f){
+				return 0;
+			} else {
+				return chance;
+			}
 		}
 	}
 	

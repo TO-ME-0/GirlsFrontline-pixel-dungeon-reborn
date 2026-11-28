@@ -80,7 +80,7 @@ public class VaultRingsRoom extends VaultRoom {
 			wanderPositions[i] = wanderPositions[j];
 			wanderPositions[j] = tmp;
 		}
-		//reborn 的 Mob 无 setupStealthGameplayWanderPositions（4.0 潜行巡逻 API），敌人固定站在初始点巡逻
+		enemy.setupStealthGameplayWanderPositions(wanderPositions, 0);
 
 		for (Class<?extends Mob> cls : toReturn){
 			((VaultLevel) level).returnMob(cls);

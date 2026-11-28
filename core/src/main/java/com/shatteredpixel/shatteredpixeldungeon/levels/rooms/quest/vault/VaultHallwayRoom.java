@@ -80,7 +80,15 @@ public class VaultHallwayRoom extends VaultLongRoom {
 		}
 
 		Mob enemy = level.createMob();
-		//reborn 的 Mob 无 setupStealthGameplayWanderPositions（4.0 潜行巡逻 API），敌人固定站在房间中心巡逻
+		if (wide()) {
+			enemy.setupStealthGameplayWanderPositions(
+					new int[]{level.pointToCell(new Point(left + 2, c.y)),
+							level.pointToCell(new Point(right - 2, c.y))}, Random.Int(2));
+		} else {
+			enemy.setupStealthGameplayWanderPositions(
+					new int[]{level.pointToCell(new Point(c.x, top + 2)),
+							level.pointToCell(new Point(c.x, bottom - 2))}, Random.Int(2));
+		}
 		enemy.pos = level.pointToCell(c);
 		enemy.state = enemy.WANDERING;
 		level.mobs.add(enemy);

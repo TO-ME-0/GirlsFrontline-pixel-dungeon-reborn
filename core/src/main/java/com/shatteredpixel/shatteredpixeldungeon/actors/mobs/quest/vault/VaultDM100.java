@@ -29,6 +29,9 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.DM100Sprite;
 public class VaultDM100 extends DM100 {
 
 	{
+		//金库潜行玩法：固定巡逻点 + 锥形视野，不会追出房间
+		activateStealthGameplayBehaviour();
+
 		//reborn 的 dm100.png 没有 4.0 的青绿改装行（4.0 用 DM100Sprite.Vault + texOffset(16)），先用基础贴图
 		spriteClass = DM100Sprite.class;
 

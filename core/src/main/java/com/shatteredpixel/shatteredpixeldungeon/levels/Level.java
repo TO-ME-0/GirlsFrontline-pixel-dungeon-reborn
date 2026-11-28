@@ -362,11 +362,23 @@ public abstract class Level implements Bundlable {
 				if (!Dungeon.isSearch())
 					for (Heap heap : heaps.values()) {
 						float opacity = heap.opacity();
+
+						float floor = 0f;
 						for (Item item : heap.items) {
 							if (item instanceof ScrollOfUpgrade || item instanceof PotionOfStrength)
-								heap.opacity = Math.max(opacity, 0.1f);
+								floor = Math.max(floor, 0.1f);
 							if (item instanceof Key)
-								heap.opacity = Math.max(opacity, 0.2f);
+								floor = Math.max(floor, 0.2f);
+						}
+
+						if (floor > 0f) {
+							//望远镜生效时，力量药水/升级卷轴/钥匙也先重掷清晰度，再套清晰度下限；
+							//Glass 堆（望远镜额外物资）生成时已重掷过，不重复重掷
+							if (opacity < 1f && heap.room != Heap.Room.Glass) {
+								heap.opacityReroll();
+								opacity = heap.opacity;
+							}
+							heap.opacity = Math.max(opacity, floor);
 						}
 					}
 			}

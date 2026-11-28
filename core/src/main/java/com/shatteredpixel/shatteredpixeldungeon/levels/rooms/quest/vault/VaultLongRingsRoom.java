@@ -61,7 +61,7 @@ public class VaultLongRingsRoom extends VaultLongRoom {
 			}
 
 			enemy.pos = wanderPositions[0];
-			//reborn 的 Mob 无 setupStealthGameplayWanderPositions（4.0 潜行巡逻 API），敌人固定站在初始点巡逻
+			enemy.setupStealthGameplayWanderPositions(wanderPositions, 0);
 			enemy.state = enemy.WANDERING;
 			level.mobs.add(enemy);
 		}

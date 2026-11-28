@@ -33,8 +33,10 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.effects.MagicMissile;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEnergy;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndMedicalKit;
 import com.watabou.noosa.audio.Sample;
 
 import java.util.ArrayList;
@@ -43,6 +45,7 @@ import java.util.ArrayList;
 public class MedicalKit extends Artifact {
 
 	public static final String AC_USE = "USE";
+	public static final String AC_OPEN = "OPEN";
 
 	{
 		image = ItemSpriteSheet.MEDICAL_KET;
@@ -63,7 +66,13 @@ public class MedicalKit extends Artifact {
 	@Override
 	public ArrayList<String> actions( Hero hero ) {
 		ArrayList<String> actions = super.actions( hero );
-		// GSH-18 专属；需装备、满充能才可使用（被诅咒时仍可使用，但会带来负面效果）
+		// GSH-18 专属；需装备、非诅咒才可打开窗口
+		if (hero.heroClass == HeroClass.GSH18
+				&& isEquipped( hero )
+				&& !cursed){
+			actions.add( AC_OPEN );
+		}
+		// 使用：需装备、满充能（被诅咒时仍可使用，但会带来负面效果）
 		if (hero.heroClass == HeroClass.GSH18
 				&& isEquipped( hero )
 				&& charge >= chargeCap){
@@ -76,7 +85,17 @@ public class MedicalKit extends Artifact {
 	public void execute( Hero hero, String action ) {
 		super.execute( hero, action );
 
-		if (action.equals( AC_USE )){
+		if (action.equals( AC_OPEN )){
+			if (hero.heroClass != HeroClass.GSH18){
+				GLog.w( Messages.get( this, "not_owner" ) );
+			} else if (!isEquipped( hero )){
+				GLog.i( Messages.get( Artifact.class, "need_to_equip" ) );
+			} else if (cursed){
+				GLog.w( Messages.get( this, "cursed_open" ) );
+			} else {
+				GameScene.show( new WndMedicalKit( this ) );
+			}
+		} else if (action.equals( AC_USE )){
 			if (hero.heroClass != HeroClass.GSH18){
 				GLog.w( Messages.get( this, "not_owner" ) );
 			} else if (!isEquipped( hero )){

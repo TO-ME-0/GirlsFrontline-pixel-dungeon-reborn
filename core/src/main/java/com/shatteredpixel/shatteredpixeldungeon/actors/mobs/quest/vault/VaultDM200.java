@@ -30,6 +30,9 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.DM200Sprite;
 public class VaultDM200 extends DM200 {
 
 	{
+		//金库潜行玩法：固定巡逻点 + 锥形视野，不会追出房间
+		activateStealthGameplayBehaviour();
+
 		//reborn 的 dm200.png 没有 4.0 的青绿改装行（4.0 用 DM200Sprite.Vault + texOffset(24)），先用基础贴图
 		spriteClass = DM200Sprite.class;
 

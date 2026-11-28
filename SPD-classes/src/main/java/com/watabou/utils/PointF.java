@@ -142,6 +142,11 @@ public class PointF {
 	public static float angle( PointF start, PointF end ) {
 		return (float)Math.atan2( end.y - start.y, end.x - start.x );
 	}
+
+	//金库潜行 AI 需要按格子坐标计算朝向（与 4.0 保持一致）
+	public static float angle( Point start, Point end ) {
+		return (float)Math.atan2( end.y - start.y, end.x - start.x );
+	}
 	
 	@Override
 	public String toString() {

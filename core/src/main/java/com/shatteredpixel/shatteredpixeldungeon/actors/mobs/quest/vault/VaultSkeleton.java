@@ -30,6 +30,9 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.SkeletonSprite;
 public class VaultSkeleton extends Skeleton {
 
 	{
+		//金库潜行玩法：固定巡逻点 + 锥形视野，不会追出房间
+		activateStealthGameplayBehaviour();
+
 		//reborn 的 skeleton.png 没有 4.0 的大胡子行（4.0 用 SkeletonSprite.Vault + texOffset(21)），先用基础贴图
 		spriteClass = SkeletonSprite.class;
 

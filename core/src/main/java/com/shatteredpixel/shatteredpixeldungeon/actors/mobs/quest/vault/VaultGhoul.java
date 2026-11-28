@@ -34,6 +34,9 @@ import com.watabou.utils.Random;
 public class VaultGhoul extends Mob {
 
 	{
+		//金库潜行玩法：固定巡逻点 + 锥形视野，不会追出房间
+		activateStealthGameplayBehaviour();
+
 		//reborn 无 GhoulSprite，以 UndeadSprite 代替
 		spriteClass = UndeadSprite.class;
 

@@ -48,6 +48,7 @@ import com.watabou.utils.Random;
 
 import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.NoSuchElementException;
 
 public class Belongings implements Iterable<Item> {
 
@@ -437,6 +438,25 @@ public class Belongings implements Iterable<Item> {
 		private final Iterator<ItemBuff> itemBuffIterator = owner.buffs(ItemBuff.class).iterator();
 		//副护甲作为主护甲的私有从属，跟随主护甲一起参与遍历
 		private final Item[] equipped = {weapon, armor, artifact, misc, ring};
+		//缓存的buff物品，保证hasNext与next消费一致（部分buff的item可能为null，如未来之星补挂的GunSwap）
+		private Item buffItem = null;
+		private boolean buffScanned = false;
+
+		private Item scanBuffItem() {
+			if (!buffScanned) {
+				buffScanned = true;
+				buffItem = null;
+				while (itemBuffIterator.hasNext()) {
+					Item item = itemBuffIterator.next().item();
+					if (item != null) {
+						buffItem = item;
+						break;
+					}
+				}
+			}
+			return buffItem;
+		}
+
 		@Override
 		public boolean hasNext() {
 
@@ -446,7 +466,7 @@ public class Belongings implements Iterable<Item> {
 				}
 			}
 
-			return itemBuffIterator.hasNext() || backpackIterator.hasNext();
+			return scanBuffItem() != null || backpackIterator.hasNext();
 		}
 
 		@Override
@@ -455,13 +475,21 @@ public class Belongings implements Iterable<Item> {
 			iterIndex = 0;
 			while (index < equipped.length && (item = equipped[index++]) != null)
 					return item;
-				
+
 			iterIndex = 1;
-			while (itemBuffIterator.hasNext() && (item = itemBuffIterator.next().item()) != null)
+			item = scanBuffItem();
+			if (item != null) {
+				buffItem = null;
+				buffScanned = false;
 				return item;
+			}
 
 			iterIndex = 2;
-			return backpackIterator.next();
+			if (backpackIterator.hasNext()) {
+				return backpackIterator.next();
+			}
+
+			throw new NoSuchElementException();
 		}
 
 		@Override

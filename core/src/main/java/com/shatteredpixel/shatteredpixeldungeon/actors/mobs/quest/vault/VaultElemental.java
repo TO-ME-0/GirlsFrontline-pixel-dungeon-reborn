@@ -42,6 +42,8 @@ public abstract class VaultElemental extends Elemental {
 
 		{
 			//沿用基础元素生物的命中与闪避
+			//金库潜行玩法：固定巡逻点 + 锥形视野，不会追出房间
+			activateStealthGameplayBehaviour();
 
 			maxLvl = 30;
 			EXP = 0;
@@ -55,6 +57,8 @@ public abstract class VaultElemental extends Elemental {
 
 		{
 			//沿用基础元素生物的命中与闪避
+			//金库潜行玩法：固定巡逻点 + 锥形视野，不会追出房间
+			activateStealthGameplayBehaviour();
 
 			maxLvl = 30;
 			EXP = 0;
@@ -68,6 +72,8 @@ public abstract class VaultElemental extends Elemental {
 
 		{
 			//沿用基础元素生物的命中与闪避
+			//金库潜行玩法：固定巡逻点 + 锥形视野，不会追出房间
+			activateStealthGameplayBehaviour();
 
 			maxLvl = 30;
 			EXP = 0;

@@ -2622,8 +2622,11 @@ public class Hero extends Char {
 
 				if (foresight || fieldOfView[curr] || curr == pos) {
 
+					//该格是否在本次扫描中首次被揭示（只有这些格子会冒出扫描特效）
+					boolean revealedNow = false;
 					if (curr != pos && (foresight && (!Dungeon.level.mapped[curr] || foresightScan))){
 						GameScene.effectOverFog(new CheckedCell(curr, foresightScan ? pos : curr));
+						revealedNow = !Dungeon.level.mapped[curr];
 					} else if (curr != pos && intentional) {
 						GameScene.effectOverFog(new CheckedCell(curr, pos));
 					}
@@ -2638,9 +2641,9 @@ public class Hero extends Char {
 						heap.opacity = Math.min(1f, heap.opacity() + Random.NormalFloat(0.05F, 0.1F));
 						if (heap.sprite != null) heap.sprite.alpha(heap.opacity());
 					}
-					
-					//先见协议：扫描到已发现的物品时，提升其不透明度
-					if (foresight && heap != null && heap.seen) {
+
+					//先见协议：仅对本次扫描新揭示格子上已发现的物品提升不透明度，避免每次走动反复生效
+					if (revealedNow && heap != null && heap.seen && heap.opacity() < 1f) {
 						heap.opacity = Math.min(1f, heap.opacity() + 0.15F);
 						if (heap.sprite != null) heap.sprite.alpha(heap.opacity());
 					}
