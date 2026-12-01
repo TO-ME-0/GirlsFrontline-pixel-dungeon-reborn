@@ -37,6 +37,10 @@ public class Beam extends Image {
 	private float timeLeft;
 
 	private Beam(PointF s, PointF e, Effects.Type asset, float duration) {
+		this(s, e, asset, duration, Assets.Sounds.RAY, 1f, 1f);
+	}
+
+	protected Beam(PointF s, PointF e, Effects.Type asset, float duration, String sound, float volume, float pitch) {
 		super( Effects.get( asset ) );
 		
 		origin.set( 0, height / 2 );
@@ -49,7 +53,7 @@ public class Beam extends Image {
 		angle = (float)(Math.atan2( dy, dx ) * A);
 		scale.x = (float)Math.sqrt( dx * dx + dy * dy ) / width;
 		
-		Sample.INSTANCE.play( Assets.Sounds.RAY );
+		Sample.INSTANCE.play( sound, volume, pitch );
 		
 		timeLeft = this.duration = duration;
 	}
@@ -69,6 +73,13 @@ public class Beam extends Image {
 	public static class HealthRay extends Beam{
 		public HealthRay(PointF s, PointF e){
 			super(s, e, Effects.Type.HEALTH_RAY, 0.75f);
+		}
+	}
+
+	/**歌莉娅工厂每回合的修复/激励光线：RAY 音效又响又刺耳，换成音量更低的扫描音*/
+	public static class SoftHealthRay extends Beam{
+		public SoftHealthRay(PointF s, PointF e){
+			super(s, e, Effects.Type.HEALTH_RAY, 0.75f, Assets.Sounds.SCAN, 0.5f, 1f);
 		}
 	}
 	

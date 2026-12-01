@@ -159,7 +159,7 @@ public class GolyatFactory extends Mob {
 		if (myGolyat.HP < myGolyat.HT){
 
 			if (sprite.visible || myGolyat.sprite.visible) {
-				sprite.parent.add(new Beam.HealthRay(sprite.center(), myGolyat.sprite.center()));
+				sprite.parent.add(new Beam.SoftHealthRay(sprite.center(), myGolyat.sprite.center()));
 			}
 			
 			myGolyat.HP = Math.min(myGolyat.HP + 5, myGolyat.HT);
@@ -169,7 +169,7 @@ public class GolyatFactory extends Mob {
 		} else if (myGolyat.buff(Adrenaline.class) == null) {
 
 			if (sprite.visible || myGolyat.sprite.visible) {
-				sprite.parent.add(new Beam.HealthRay(sprite.center(), myGolyat.sprite.center()));
+				sprite.parent.add(new Beam.SoftHealthRay(sprite.center(), myGolyat.sprite.center()));
 			}
 			
 			Buff.affect(myGolyat, Adrenaline.class, 3f);

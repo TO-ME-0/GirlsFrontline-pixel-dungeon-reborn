@@ -435,7 +435,9 @@ public class Combo extends Buff implements ActionIndicator.Action {
 				GLog.w(Messages.get(Combo.class, "bad_target"));
 
 			} else if (!((Hero)target).canAttack(enemy)){
-				if (!WarriorTalent.enhancedComboRangedAttack((Hero) target, target.buff(Combo.class).getComboCount(), Dungeon.level.distance(target.pos, enemy.pos))){
+				// 选格子期间连击可能已过期，此时按不可用处理，避免空指针
+				Combo combo = target.buff(Combo.class);
+				if (combo == null || !WarriorTalent.enhancedComboRangedAttack((Hero) target, combo.getComboCount(), Dungeon.level.distance(target.pos, enemy.pos))){
 					GLog.w(Messages.get(Combo.class, "bad_target"));
 				} else {
 					Ballistica c = new Ballistica(target.pos, enemy.pos, Ballistica.PROJECTILE);

@@ -361,7 +361,8 @@ public class WndBlacksmith extends Window {
 
 			@Override
 			public boolean itemSelectable(Item item) {
-				return !item.cursed && item.isUpgradable();
+				//未鉴定的装备不应暴露隐藏的诅咒：只有已确认被诅咒的物品才拒绝重铸
+				return item.isUpgradable() && !(item.cursed && item.cursedKnown);
 			}
 
 			@Override

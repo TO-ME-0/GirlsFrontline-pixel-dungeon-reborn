@@ -29,6 +29,8 @@ import com.watabou.noosa.ui.Component;
 import com.watabou.utils.Signal;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.regex.Pattern;
 
 public class GameLog extends Component implements Signal.Listener<String> {
@@ -54,7 +56,20 @@ public class GameLog extends Component implements Signal.Listener<String> {
 	@Override
 	public synchronized void update() {
 		int maxLines = SPDSettings.interfaceSize() > 0 ? 5 : 3;
-		for (String text : textsToAdd){
+		//同一批次内的重复消息合并显示：相同文本只出现一次，末尾追加 * 次数。
+		//用带颜色前缀的原始文本作键，避免同一句的不同颜色被合并；换行标记作为分段边界，不跨段合并。
+		ArrayList<String> mergedTexts = new ArrayList<>();
+		LinkedHashMap<String, Integer> counts = new LinkedHashMap<>();
+		for (String text : textsToAdd) {
+			if (GLog.NEW_LINE.equals(text)) {
+				flushMergedTexts(counts, mergedTexts);
+				mergedTexts.add(text);
+			} else {
+				counts.merge(text, 1, Integer::sum);
+			}
+		}
+		flushMergedTexts(counts, mergedTexts);
+		for (String text : mergedTexts){
 			if (length != entries.size()){
 				clear();
 				recreateLines();
@@ -134,6 +149,13 @@ public class GameLog extends Component implements Signal.Listener<String> {
 			textsToAdd.clear();
 		}
 		super.update();
+	}
+
+	private static void flushMergedTexts( LinkedHashMap<String, Integer> counts, ArrayList<String> output ) {
+		for (Map.Entry<String, Integer> e : counts.entrySet()) {
+			output.add(e.getKey() + (e.getValue() > 1 ? " * " + e.getValue() : ""));
+		}
+		counts.clear();
 	}
 	
 	private synchronized void recreateLines() {

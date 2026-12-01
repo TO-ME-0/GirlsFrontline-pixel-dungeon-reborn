@@ -25,12 +25,8 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ActHPtoGetFood;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.GunSwap;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Preparation;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.SiriusHeart;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.SuperAiFlight;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
@@ -111,21 +107,11 @@ public class TengusMask extends Item {
 
         curUser.subClass = way;
 		Talent.initSubclassTalents(curUser);
+		//转职常驻 buff 统一按 Hero.restoreSubclassBuffs() 的登记表挂载，出金库/读档时补挂走同一份表
+		curUser.restoreSubclassBuffs();
         if (way == HeroSubClass.ASSASSIN && curUser.invisible > 0)
             Buff.affect(curUser, Preparation.class);
-		else if (way == HeroSubClass.GUN_MASTER)
-			//如果转职是枪械时，给予动作按钮
-			Buff.affect(curUser, ActHPtoGetFood.class);
-
-		else if (way == HeroSubClass.FUTURE_STAR) {
-            // 当转职为未来之星时，自动附加天狼星心脏buff
-            Buff.affect(curUser, SiriusHeart.class);
-            // 副手换枪指示器
-            Buff.affect(curUser, GunSwap.class);
-        }
 		else if (way == HeroSubClass.SUPER_AI) {
-			// 超级小爱：自动附加飞行切换指示器buff
-			Buff.affect(curUser, SuperAiFlight.class);
 			// 自动获得磁轨加速弹配件
 			new BeamFocuser().collect();
 			// 切换为 superAI.png 专属形象（此后所有护甲均使用该精灵图）

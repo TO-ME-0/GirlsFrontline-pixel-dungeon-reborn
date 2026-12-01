@@ -373,27 +373,28 @@ public class ItemSpriteSheet {
 	
 	//护甲行
 	private static final int ARMOR          =                               xy(1, 12);  //16 slots
-	public static final int ARMOR_CLOTH     = ARMOR+0;
-	public static final int ARMOR_LEATHER   = ARMOR+1;
-	public static final int ARMOR_MAIL      = ARMOR+2;
-	public static final int ARMOR_SCALE     = ARMOR+3;
+	private static final int ARMOR_EXO      =                               xy(1, 13);
+	public static final int ARMOR_CLOTH     = ARMOR_EXO+0;
+	public static final int ARMOR_LEATHER   = ARMOR_EXO+1;
+	public static final int ARMOR_MAIL      = ARMOR_EXO+2;
+	public static final int ARMOR_SCALE     = ARMOR_EXO+3;
 	public static final int ARMOR_PLATE     = ARMOR+4;
-	public static final int ARMOR_WARRIOR   = ARMOR+5;
-	public static final int ARMOR_MAGE      = ARMOR+6;
-	public static final int ARMOR_ROGUE     = ARMOR+7;
+	public static final int ARMOR_WARRIOR   = ARMOR_EXO+8;
+	public static final int ARMOR_MAGE      = ARMOR_EXO+9;
+	public static final int ARMOR_ROGUE     = ARMOR_EXO+8;
 	public static final int ARMOR_HUNTRESS  = ARMOR+8;
 	public static final int ARMOR_TYPE561   = ARMOR+9;
 	public static final int ARMOR_GSH18     = ARMOR+10;
-	public static final int ARMOR_X1   		= ARMOR+14;
-	public static final int ARMOR_X2   		= ARMOR+15;
-	public static final int ARMOR_X3   		= ARMOR+16;
-	public static final int ARMOR_X4   		= ARMOR+17;
+	public static final int ARMOR_X1   		= ARMOR_EXO+4;
+	public static final int ARMOR_X2   		= ARMOR_EXO+5;
+	public static final int ARMOR_X3   		= ARMOR_EXO+6;
+	public static final int ARMOR_X4   		= ARMOR_EXO+7;
 	public static final int ARMOR_X5   		= ARMOR+18;
 	static{
-		assignItemRect(ARMOR_CLOTH,     15, 12);
-		assignItemRect(ARMOR_LEATHER,   14, 13);
-		assignItemRect(ARMOR_MAIL,      14, 12);
-		assignItemRect(ARMOR_SCALE,     14, 11);
+		assignItemRect(ARMOR_CLOTH,     16, 16);
+		assignItemRect(ARMOR_LEATHER,   16, 16);
+		assignItemRect(ARMOR_MAIL,      16, 16);
+		assignItemRect(ARMOR_SCALE,     16, 16);
 		assignItemRect(ARMOR_PLATE,     12, 12);
 		assignItemRect(ARMOR_WARRIOR,   16, 16);
 		assignItemRect(ARMOR_MAGE,      16, 16);
@@ -401,7 +402,6 @@ public class ItemSpriteSheet {
 		assignItemRect(ARMOR_HUNTRESS,  16, 16);
 		assignItemRect(ARMOR_TYPE561,   16, 16);
 		assignItemRect(ARMOR_GSH18,      16, 16);
-		//X系列外骨骼占位贴图（后续重新绘制）
 		assignItemRect(ARMOR_X1,        16, 16);
 		assignItemRect(ARMOR_X2,        16, 16);
 		assignItemRect(ARMOR_X3,        16, 16);

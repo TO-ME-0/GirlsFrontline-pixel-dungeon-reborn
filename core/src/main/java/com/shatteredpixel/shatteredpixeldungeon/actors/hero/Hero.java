@@ -38,6 +38,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Adrenaline;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AdrenalineSurge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AnkhInvulnerability;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ActHPtoGetFood;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Awareness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barkskin;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.BasicBuffs;
@@ -407,18 +408,6 @@ public class Hero extends Char {
 	}
 	private void restoreUpdateByVersion( Bundle bundle ) {
 		if (Dungeon.version < 671) {
-			// 如果是未来之星职业，自动添加天狼星心脏buff
-			if (subClass == HeroSubClass.FUTURE_STAR) {
-				Buff.affect(this, SiriusHeart.class);
-			}
-			// 未来之星读档时补挂副手换枪指示器
-			if (subClass == HeroSubClass.FUTURE_STAR) {
-				Buff.affect(this, GunSwap.class);
-			}
-			// 超级小爱读档时补挂飞行切换指示器
-			if (subClass == HeroSubClass.SUPER_AI) {
-				Buff.affect(this, SuperAiFlight.class);
-			}
 			CardAffect.kiloTimesVersionUpdate();
 			CardSelector selector = null;
 			for (Item item : belongings)
@@ -581,6 +570,31 @@ public class Hero extends Char {
 		Buff.affect( this, Hunger.class ).satisfy(Hunger.minLevel);
         Buff.affect( this, Item.CooldownTracker.class );
 	}
+
+	/**
+	 * 转职附带的常驻能力 buff 统一登记在这里：
+	 * 进入金库等场景会调用 {@link #live()} 清除非持久 buff（飞行带位移，不应带进金库），
+	 * 出库或读档时再调本方法补挂能力本身。新增类似的转职常驻 buff 只需在此登记。
+	 * 注：已设置 revivePersists 的 buff（如 GunSwap、ActHPtoGetFood）本身不会被 live() 清掉，
+	 * 此处 Buff.affect 对已存在的 buff 无副作用，登记在一起便于统一维护。
+	 */
+	public void restoreSubclassBuffs() {
+		if (subClass == null) return;
+		switch (subClass) {
+			case GUN_MASTER:
+				Buff.affect(this, ActHPtoGetFood.class);
+				break;
+			case FUTURE_STAR:
+				Buff.affect(this, SiriusHeart.class);
+				Buff.affect(this, GunSwap.class);
+				break;
+			case SUPER_AI:
+				Buff.affect(this, SuperAiFlight.class);
+				break;
+			default:
+				break;
+		}
+	}
 	
 	public int tier() {
 		if (belongings.armor() == null)
@@ -696,7 +710,9 @@ public class Hero extends Char {
 		} else {
 			parry.parried = true;
 			// 战士（UMP45）角斗士·强化连击：连击≥9且天赋+2以上招架保留（实现见 WarriorTalent）
-			if (!WarriorTalent.parryPersists(this, buff(Combo.class).getComboCount())){
+			// 招架标记可能残留而连击 buff 已结束（如连击窗口过期），此时按不保留处理
+			Combo combo = buff(Combo.class);
+			if (combo == null || !WarriorTalent.parryPersists(this, combo.getComboCount())){
 				parry.detach();
 			}
 			return Messages.get(Striker.class, "parried");

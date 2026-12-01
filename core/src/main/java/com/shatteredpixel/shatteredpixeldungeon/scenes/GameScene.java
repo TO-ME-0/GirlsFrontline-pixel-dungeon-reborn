@@ -64,6 +64,7 @@ import com.shatteredpixel.shatteredpixeldungeon.journal.Document;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Journal;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
 import com.shatteredpixel.shatteredpixeldungeon.levels.RegularLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.ZeroLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret.SecretRoom;
@@ -392,6 +393,12 @@ public class GameScene extends PixelScene {
 		hero.place( Dungeon.hero().pos );
 		hero.updateArmor();
 		mobs.add( hero );
+
+		//转职常驻能力 buff 进金库时会被 live() 清空（飞行带位移，本就不该带进金库），
+		//出库/读档进入正常楼层时在这里统一补挂；金库层内不补，避免能力泄露进金库
+		if (!(Dungeon.level instanceof VaultLevel)){
+			Dungeon.hero().restoreSubclassBuffs();
+		}
 		
 		for (Mob mob : Dungeon.level.mobs) {
 			addMobSprite( mob );

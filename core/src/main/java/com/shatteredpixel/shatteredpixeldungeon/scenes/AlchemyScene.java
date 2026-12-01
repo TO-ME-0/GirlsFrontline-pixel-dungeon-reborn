@@ -365,7 +365,9 @@ public class AlchemyScene extends PixelScene {
 
 		@Override
 		public boolean itemSelectable(Item item) {
-			return Recipe.usableInRecipe(item);
+			//已装备的物品不能直接投入炼金锅：detach 只会从背包移除，装备栏仍持有同一实例，
+			//退出炼金再 collect 时就会变成"背包+装备栏"各一份的幽灵物品
+			return !item.isEquipped(Dungeon.hero()) && Recipe.usableInRecipe(item);
 		}
 
 		@Override
@@ -580,6 +582,12 @@ public class AlchemyScene extends PixelScene {
 			int needed = finding.quantity();
 			ArrayList<Item> found = inventory.getAllSimilar(finding);
 			while (!found.isEmpty() && needed > 0){
+				//Belongings 的遍历包含装备栏与装备buff里的物品，跳过它们，只从背包里取
+				if (found.get(0).isEquipped(Dungeon.hero())
+						|| !inventory.backpack.contains(found.get(0))){
+					found.remove(0);
+					continue;
+				}
 				Item detached;
 				if (finding instanceof LiquidMetal
 						|| (finding instanceof MissileWeapon && ((MissileWeapon) finding).setID != 0))
