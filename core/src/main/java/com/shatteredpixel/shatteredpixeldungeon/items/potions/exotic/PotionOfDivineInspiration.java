@@ -29,6 +29,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.TierOfTalent;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.herotalent.HK416Talent;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfMetamorphosis;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -167,6 +168,8 @@ public class PotionOfDivineInspiration extends ExoticPotion {
 		for (Talent talent : talents) {
 			if (talent != null
 					&& !hero.hasTalentB(talent)
+					//丹德莱临时隔离：不抽取HK416天赋（开关见 HK416Talent）
+					&& !HK416Talent.isTemporarilyExcludedFromDandelion(hero.heroClass, talent)
 					&& !ScrollOfMetamorphosis.WndMetamorphReplace.isIgnoreTalent(hero.heroClass, talent)
 					&& !ScrollOfMetamorphosis.WndMetamorphReplace.hasAgainstTalent(hero, talent))
 				return talent;

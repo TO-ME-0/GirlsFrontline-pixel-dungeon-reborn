@@ -322,10 +322,10 @@ public class ZeroLevel extends Level {
         king.pos = (TEMP_MIN + 2) * width() + TEMP_MIN + 1;
         mobs.add(king);
 
-        // 昼夜模式开关NPC（贴图暂用幽灵占位）
-        DayNightNpc dayNightNpc = new DayNightNpc();
-        dayNightNpc.pos = 4 * width() + 10;
-        mobs.add(dayNightNpc);
+        // 昼夜模式开关NPC（测试包临时隐藏，恢复时取消下面三行注释）
+        // DayNightNpc dayNightNpc = new DayNightNpc();
+        // dayNightNpc.pos = 4 * width() + 10;
+        // mobs.add(dayNightNpc);
 
         // 德尔(DEL)已移动至神秘据点(Room404)，不在前进营地生成
 

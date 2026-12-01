@@ -112,7 +112,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SA.Welrod;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SMG.M9;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SMG.Ump45;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.LR.GSH18;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.LR.HKUSP;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.special.M320;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.UG.Cannon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingKnife;
@@ -512,8 +511,8 @@ public enum HeroClass {
 	}
 
 	private static void initHK416( Hero hero ) {
-		// 初始武器 HK USP（贴图暂用占位，绘制后替换）
-		(hero.belongings.weapon = new HKUSP()).identify();
+		// 初始武器 HK MP7（M9 类的显示名即 H&K MP7）
+		(hero.belongings.weapon = new M9()).identify();
 
 		// 专属特殊装备：M320 下挂榴弹发射器
 		M320 m320 = new M320();

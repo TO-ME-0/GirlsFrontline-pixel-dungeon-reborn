@@ -27,6 +27,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.herotalent.HK416Talent;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Transmuting;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.InventoryScroll;
@@ -273,6 +274,10 @@ public class ScrollOfMetamorphosis extends ExoticScroll {
 				else {
 					//移除无法使用且未做蜕变适应的天赋
 					if (isIgnoreTalent(cls, talent))
+						clsTalentsAtTier.remove(talent);
+
+					//丹德莱临时隔离：不抽取HK416天赋（开关见 HK416Talent）
+					if (HK416Talent.isTemporarilyExcludedFromDandelion(Dungeon.hero().heroClass, talent))
 						clsTalentsAtTier.remove(talent);
 
 					//移除互斥天赋

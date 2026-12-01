@@ -29,12 +29,18 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Erosion;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.StickyAdhesion;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfCleansing;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.special.M320;
 import com.watabou.utils.Random;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Set;
 
 /**
  * HK416 角色天赋池
@@ -207,5 +213,55 @@ public final class HK416Talent {
 	/** ACOG：视野+1/+2/+3格（由 Dungeon.observe / Level FOV 调用） */
 	public static int acogVisionBonus( Hero hero ){
 		return hero.pointsInTalent(Talent.HK416_ACOG);
+	}
+
+	// ===================== 丹德莱天赋抽取隔离（临时） =====================
+
+	/**
+	 * 临时隔离开关。
+	 *
+	 * 为 true 时，丹德莱在随机抽取天赋（灵感药剂、蜕变、初始天赋）时不会抽到任何 HK416 天赋。
+	 * HK416 重新设计完成后，只需把此常量改回 false 即可恢复，无需改动其他代码。
+	 */
+	public static final boolean TEMP_EXCLUDE_FROM_DANDELION = true;
+
+	/** HK416 全部角色天赋（含两个转职分支），首次使用时构建并缓存 */
+	private static Set<Talent> ALL_HK416_TALENTS;
+
+	/**
+	 * 该天赋是否因临时隔离而对丹德莱不可抽取。
+	 * @param heroClass 抽奖角色职业，非丹德莱直接返回 false。
+	 */
+	public static boolean isTemporarilyExcludedFromDandelion( HeroClass heroClass, Talent talent ){
+		return TEMP_EXCLUDE_FROM_DANDELION
+				&& heroClass == HeroClass.Dandelion
+				&& allTalents().contains(talent);
+	}
+
+	private static Set<Talent> allTalents(){
+		if (ALL_HK416_TALENTS == null){
+			Set<Talent> set = new HashSet<>();
+
+			ArrayList<LinkedHashMap<Talent, Integer>> classTalents = new ArrayList<>();
+			Talent.initClassTalents(HeroClass.HK416, classTalents);
+			collect(set, classTalents);
+
+			ArrayList<LinkedHashMap<Talent, Integer>> subTalents = new ArrayList<>();
+			Talent.initSubclassTalents(HeroSubClass.PARASITIC_GRENADE, subTalents);
+			collect(set, subTalents);
+
+			subTalents = new ArrayList<>();
+			Talent.initSubclassTalents(HeroSubClass.AGENT, subTalents);
+			collect(set, subTalents);
+
+			ALL_HK416_TALENTS = set;
+		}
+		return ALL_HK416_TALENTS;
+	}
+
+	private static void collect( Set<Talent> set, ArrayList<LinkedHashMap<Talent, Integer>> tiers ){
+		for (LinkedHashMap<Talent, Integer> tier : tiers){
+			set.addAll(tier.keySet());
+		}
 	}
 }

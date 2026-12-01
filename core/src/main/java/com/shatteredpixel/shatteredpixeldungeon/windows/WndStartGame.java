@@ -377,6 +377,20 @@ public class WndStartGame extends Window {
                     GirlsFrontlinePixelDungeon.scene().addToFront( new WndMessage(cl.unlockMsg()));
                 } else if (GamesInProgress.selectedClass == cl) {
                     GirlsFrontlinePixelDungeon.scene().add(new WndHeroInfo(cl));
+                } else if (cl == HeroClass.HK416) {
+                    // HK416 重做提示：左侧返回空选，右侧仍要试玩
+                    GirlsFrontlinePixelDungeon.scene().addToFront(new WndOptions(
+                            Messages.get(WndStartGame.class, "hk416_wip_title"),
+                            Messages.get(WndStartGame.class, "hk416_wip_desc"),
+                            false, 2,
+                            Messages.get(WndStartGame.class, "hk416_wip_back"),
+                            Messages.get(WndStartGame.class, "hk416_wip_try")
+                    ){
+                        @Override
+                        protected void onSelect(int index) {
+                            GamesInProgress.selectedClass = index == 1 ? cl : null;
+                        }
+                    });
                 } else {
                     GamesInProgress.selectedClass = cl;
                 }
