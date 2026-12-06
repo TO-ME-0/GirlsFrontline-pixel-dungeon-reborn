@@ -25,6 +25,7 @@ import com.watabou.noosa.Camera;
 import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.ScrollArea;
 import com.watabou.noosa.ui.Component;
+import com.watabou.utils.DeviceCompat;
 import com.watabou.utils.Point;
 import com.watabou.utils.PointF;
 
@@ -328,7 +329,7 @@ public class WndCardTree extends Window {
 
 		drawBtn.enable(canDraw());
 		checkBtn.visible = !selector.FirstCards.isEmpty();
-		debugBtn.visible = Dungeon.isChallenged(Challenges.TEST_MODE);
+		debugBtn.visible = DeviceCompat.isDebug() || Dungeon.isChallenged(Challenges.TEST_MODE);
 	}
 
 	private void focusCurrent() {
@@ -466,7 +467,7 @@ public class WndCardTree extends Window {
 		hits.add(new Hit(x, y, CELL_W, LANE_H, () -> browse(f, t)));
 
 		ArrayList<Card> show = merge(owned, cands);
-		boolean debugCell = debugMode && active;
+		boolean debugCell = debugMode;
 		boolean more = show.size() > CHIP_SLOTS || debugCell;
 
 		int slots = more ? CHIP_SLOTS - 1 : Math.min(show.size(), CHIP_SLOTS);
@@ -517,7 +518,11 @@ public class WndCardTree extends Window {
 			return;
 		}
 		if (isCandidate(c) || debugMode) {
-			confirmChoose(c);
+			if (debugMode) {
+				confirmDebugChoose(c);
+			} else {
+				confirmChoose(c);
+			}
 		} else {
 			GirlsFrontlinePixelDungeon.scene().addToFront(
 					new WndOptions(c.colorTitle(), c.info()));
@@ -533,6 +538,22 @@ public class WndCardTree extends Window {
 					protected void onSelect(int index) {
 						if (index == 0) {
 							selector.choose(c);
+							refresh();
+						}
+					}
+				});
+	}
+
+	//调试模式：自由选卡，不占抽卡次数、不进冷却
+	private void confirmDebugChoose(Card c) {
+		GirlsFrontlinePixelDungeon.scene().addToFront(
+				new WndOptions(c.colorTitle(), c.info(),
+						Messages.get(CardSelector.class, "entry"),
+						Messages.get(CardSelector.class, "cancel")) {
+					@Override
+					protected void onSelect(int index) {
+						if (index == 0) {
+							selector.debugChoose(c);
 							refresh();
 						}
 					}

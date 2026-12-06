@@ -19,6 +19,7 @@ import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndWithCanScrollButton;
 import com.watabou.noosa.Image;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.DeviceCompat;
 
 import java.util.ArrayList;
 
@@ -48,7 +49,7 @@ public class CardSelector extends Item {
                 case ADD_CARD:
                     return true;
                 case DEBUG:
-                    return Dungeon.isChallenged(Challenges.TEST_MODE);
+                    return DeviceCompat.isDebug() || Dungeon.isChallenged(Challenges.TEST_MODE);
                 default: return false;
             }
         }
@@ -145,6 +146,25 @@ public class CardSelector extends Item {
     public int upgradeTime(){
         return duration;
     }
+
+    //测试模式专用：自由加入任意卡牌。不消耗抽卡次数、不进入冷却，也不清空当前候选卡，
+    //保证调试时可以连续选卡（对应 desc 中“不受抽卡次数限制，不受冷却时间限制”）。
+    public void debugChoose( Card c ){
+        if (c == null)
+            return;
+        if (c instanceof FirstCard){
+            if (!FirstCards.contains(c)) FirstCards.add((FirstCard)c);
+        } else if (c instanceof CommonCard){
+            if (!CommonCards.contains(c)) CommonCards.add((CommonCard)c);
+        } else if (c instanceof RareCard){
+            if (!RareCards.contains(c)) RareCards.add((RareCard)c);
+        } else if (c instanceof FinalCard){
+            if (!FinalCards.contains(c)) FinalCards.add((FinalCard)c);
+        }
+
+        c.onSelect();
+        updateQuickslot();
+    }
     public boolean hasCard( Card card ){
         if (failureCards.contains(card))
             return false;
@@ -227,14 +247,15 @@ public class CardSelector extends Item {
                             selecting = new WndOptions(c.colorTitle(), c.info(),
                                     Messages.get(CardSelector.class, "Entry"),
                                     Messages.get(CardSelector.class, "Cancel")){
-                                @Override
-                                protected void onSelect( int index ) {
-                                    if (index == 0){
-                                        choose(c);
-                                    }
-                                    else if (index == 1)
-                                        hide();
+                            @Override
+                            protected void onSelect( int index ) {
+                                if (index == 0){
+                                    debugChoose(c);
+                                    hide();
                                 }
+                                else if (index == 1)
+                                    hide();
+                            }
                         }
                     );
                 }
