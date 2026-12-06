@@ -28,6 +28,16 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.Transmuting;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.LeatherArmor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.MailArmor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.ScaleArmor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.X1Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.X2Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.X3Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.X4Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.XArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.AlchemicalCatalyst;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
@@ -86,6 +96,8 @@ public class ScrollOfTransmutation extends InventoryScroll {
             return true;
         else if(item instanceof Trinket)
             return true;
+        else if (item instanceof Armor)
+            return transmutableArmor((Armor)item);
         else
             return false;
 	}
@@ -155,9 +167,43 @@ public class ScrollOfTransmutation extends InventoryScroll {
 			return changeArtifact( (Artifact)item );
 		} else if (item instanceof Trinket) {
 			return changeTrinket( (Trinket)item );
+		} else if (item instanceof Armor) {
+			return changeArmor( (Armor)item );
 		} else {
 			return null;
 		}
+	}
+
+	//T1-T4 普通护甲与 X1-X4 外骨骼一一对应；T5 板甲没有对应 X，无法嬗变
+	private static final Class<? extends Armor>[] NORMAL_ARMOR_TIERS = new Class[]{
+			ClothArmor.class, LeatherArmor.class, MailArmor.class, ScaleArmor.class };
+	private static final Class<? extends Armor>[] EXO_ARMOR_TIERS = new Class[]{
+			X1Armor.class, X2Armor.class, X3Armor.class, X4Armor.class };
+
+	//只有 T1-T4 的普通护甲与 X1-X4 外骨骼可以同阶互转；
+	//带破碎纹章或复合了外骨骼的护甲必须先处理掉，避免纹章/内层护甲数据丢失
+	private static boolean transmutableArmor( Armor a ){
+		if (a.checkSeal() != null || a.inside != null) return false;
+		for (Class<? extends Armor> c : NORMAL_ARMOR_TIERS) {
+			if (a.getClass() == c) return true;
+		}
+		for (Class<? extends Armor> c : EXO_ARMOR_TIERS) {
+			if (a.getClass() == c) return true;
+		}
+		return false;
+	}
+
+	private static Armor changeArmor( Armor a ){
+		if (!transmutableArmor(a)) return null;
+
+		int tier = GameMath.gate( 1, a.tier(), 4 );
+		Class<? extends Armor> target = (a instanceof XArmor)
+				? NORMAL_ARMOR_TIERS[tier - 1]
+				: EXO_ARMOR_TIERS[tier - 1];
+
+		Armor n = (Armor)Reflection.newInstance( target );
+		n.clone( a );
+		return n;
 	}
 	
 	public static MagesStaff changeStaff( MagesStaff staff ){

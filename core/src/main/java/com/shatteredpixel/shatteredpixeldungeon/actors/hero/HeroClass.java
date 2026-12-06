@@ -69,7 +69,9 @@ import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.Waterskin;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.X1Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.CloakOfShadows;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.RedBook;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.RedBookOld;
@@ -256,8 +258,11 @@ public enum HeroClass {
 		hero.heroClass = this;
 		Talent.initClassTalents(hero);
 
-		Item i = new ClothArmor().identify();
-		if (!Challenges.isItemBlocked(i)) hero.belongings.armor = (ClothArmor)i;
+		//X系列外骨骼解锁后，可选择用 X1 外骨骼替换角色初始布甲。
+		//战士的破碎纹章由 initWarrior 统一挂到当前护甲上，因此替换后同样会带纹章。
+		Item i = (SPDSettings.exoArmorUnlocked() && SPDSettings.exoT1Spawn()
+				? new X1Armor() : new ClothArmor()).identify();
+		if (!Challenges.isItemBlocked(i)) hero.belongings.armor = (Armor)i;
 
 		i = new Food();
 		if (!Challenges.isItemBlocked(i)) i.collect();

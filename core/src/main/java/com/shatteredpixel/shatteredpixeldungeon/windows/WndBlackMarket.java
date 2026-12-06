@@ -28,6 +28,7 @@ import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
 import com.shatteredpixel.shatteredpixeldungeon.Rankings;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.items.ChristmasTicket;
+import com.shatteredpixel.shatteredpixeldungeon.items.ExoskeletonBone;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.SuperAiDLC;
@@ -83,6 +84,9 @@ public class WndBlackMarket extends Window {
 
 	//武器类第一格：P90 永久解锁商品（解锁后才会进入正常局内武器生成池）
 	private static final int P90_UNLOCK_PRICE = 10;
+
+	//武器类第二格：X系列外骨骼骨（永久解锁护甲生成池；解锁后可在储存仓库调整替换概率）
+	private static final int EXO_UNLOCK_PRICE = 5;
 
 	//活动类第一格：圣诞入场券商品（购买后放入背包，交给营地FNC永久解锁圣诞节彩蛋功能）
 	private static final int XMAS_TICKET_PRICE = 10;
@@ -249,6 +253,13 @@ public class WndBlackMarket extends Window {
 						SPDSettings::p90Unlocked, this::buyP90, this::onUnlockPurchased);
 				cards[i] = unlock;
 				cardH[i] = Math.max(CARD_H_MIN, unlock.measureHeight(cardW));
+			} else if (page == 0 && i == 1) {
+				//武器类第二格：X系列外骨骼骨，购买后永久解锁外骨骼护甲生成池
+				UnlockCard exo = new UnlockCard(new ExoskeletonBone(), EXO_UNLOCK_PRICE,
+						SPDSettings::exoArmorUnlocked, this::buyExoArmor, this::onUnlockPurchased,
+						"exo_desc", "exo_done", "buy_exo_msg");
+				cards[i] = exo;
+				cardH[i] = Math.max(CARD_H_MIN, exo.measureHeight(cardW));
 			} else if (page == 1 && i == 0) {
 				//活动类第一格：圣诞入场券卡，购买后放入背包，交给营地FNC永久解锁圣诞节彩蛋
 				UnlockCard ticket = new UnlockCard(new ChristmasTicket(), XMAS_TICKET_PRICE,
@@ -329,6 +340,23 @@ public class WndBlackMarket extends Window {
 		Generator.refreshUnlockables();
 		Sample.INSTANCE.play(Assets.Sounds.UNLOCK);
 		GLog.i(Messages.get(this, "buy_p90_done"));
+		return true;
+	}
+
+	/**
+	 * 尝试购买 X 系列外骨骼骨的永久解锁（由 {@link UnlockCard} 在二次确认后调用）。
+	 * 电池不足时返回 false 且不做任何改动；成功则扣除电池、写入永久解锁。
+	 * 解锁后可在0层储存仓库调整替换 T2-T4 护甲的概率，以及是否替换初始护甲。
+	 */
+	private boolean buyExoArmor() {
+		if (SPDSettings.exoArmorUnlocked()) return true;
+		if (SPDSettings.batteryLeft() < EXO_UNLOCK_PRICE) {
+			GLog.w(Messages.format(Messages.get(this, "buy_poor"), EXO_UNLOCK_PRICE));
+			return false;
+		}
+		SPDSettings.batteryAdd(-EXO_UNLOCK_PRICE);
+		SPDSettings.exoArmorUnlocked(true);
+		GLog.i(Messages.get(this, "buy_exo_done"));
 		return true;
 	}
 

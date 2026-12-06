@@ -86,6 +86,43 @@ public class SPDSettings extends GameSettings {
 		return getBoolean( KEY_P90_SPAWN, true );
 	}
 
+	//机密商店永久解锁：X 系列外骨骼护甲生成池（跨存档保留）
+	//未解锁时 X 系列不会替换局内 T2-T4 护甲，也不会替换角色初始护甲
+
+	public static final String KEY_EXO_UNLOCKED = "shop_unlocked_exo_armor";
+
+	public static void exoArmorUnlocked( boolean value ) {
+		put( KEY_EXO_UNLOCKED, value );
+	}
+
+	public static boolean exoArmorUnlocked() {
+		return getBoolean( KEY_EXO_UNLOCKED, false );
+	}
+
+	//储存仓库：X 型外骨骼替换 T2-T4 护甲的频率（0=不替换，1=50%，2=100%；仅解锁后生效）
+
+	public static final String KEY_EXO_SPAWN_MODE = "warehouse_exo_spawn_mode";
+
+	public static void exoSpawnMode( int value ) {
+		put( KEY_EXO_SPAWN_MODE, Math.max( 0, Math.min( 2, value ) ) );
+	}
+
+	public static int exoSpawnMode() {
+		return getInt( KEY_EXO_SPAWN_MODE, 0 );
+	}
+
+	//储存仓库：X1 外骨骼替换角色初始护甲（T1；仅解锁后生效）
+
+	public static final String KEY_EXO_T1_SPAWN = "warehouse_exo_t1_spawn";
+
+	public static void exoT1Spawn( boolean value ) {
+		put( KEY_EXO_T1_SPAWN, value );
+	}
+
+	public static boolean exoT1Spawn() {
+		return getBoolean( KEY_EXO_T1_SPAWN, false );
+	}
+
 	//机密商店永久解锁：女猎手“超级小爱”转职（跨存档保留；未解锁时隼无法在转职界面看到 SUPER_AI 按钮）
 
 	public static final String KEY_SUPER_AI_UNLOCKED = "shop_unlocked_super_ai";

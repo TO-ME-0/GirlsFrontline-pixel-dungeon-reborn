@@ -787,8 +787,14 @@ public class Armor extends EquipableItem {
 	public int proc( Char attacker, Char defender, int damage ) {
 		if (overLoad == OverLoad.OVERLOADING)
             overLoadLeft -= 4;
-		if (glyph != null && defender.buff(MagicImmune.class) == null) {
-			damage = glyph.proc( this, attacker, defender, damage );
+		if (defender.buff(MagicImmune.class) == null) {
+			//最外层刻印始终生效
+			if (glyph != null)
+				damage = glyph.proc( this, attacker, defender, damage );
+			//最内层带有刻印的外骨骼，其刻印同样生效（中间层忽略）
+			Armor theLast = theLastHasGlyph();
+			if (theLast != null && theLast.glyph != null)
+				damage = theLast.glyph.proc( theLast, attacker, defender, damage );
 		}
 		
 		if (!levelKnown && defender == Dungeon.hero()) {
@@ -875,6 +881,7 @@ public class Armor extends EquipableItem {
 			info += "\n\n" + Messages.get(Armor.class, "cursed");
 		} else if (seal != null) {
 			info += "\n\n" + Messages.get(Armor.class, "seal_attached", seal.maxShield(tier, level()));
+			info += "\n\n" + Messages.get(Armor.class, "seal_transmute_hint");
 		} else if (!isIdentified() && cursedKnown){
 			info += "\n\n" + Messages.get(Armor.class, "not_cursed");
 		}
@@ -1020,12 +1027,15 @@ public class Armor extends EquipableItem {
 	public boolean hasGlyph(Class<?extends Glyph> type, Char owner) {
 		if (owner.buff(MagicImmune.class) != null)
 			return false;
-		if (outside == null)
-			return glyph != null && glyph.getClass() == type
-					//复合进来的外骨骼刻印同样生效
-					|| inside != null && inside.hasGlyph(type, owner);
+		//最外层外骨骼自身的刻印始终生效
+		if (outside == null && glyph != null && glyph.getClass() == type)
+			return true;
+		//最内层带有刻印的外骨骼刻印生效，中间层忽略
 		Armor theLast = theLastHasGlyph();
-		return theLast != null && theLast.hasGlyph(type, owner);
+		if (theLast != null)
+			return theLast.glyph != null && theLast.glyph.getClass() == type;
+		//没有更深的复合层时，本层自身即“最内层”
+		return glyph != null && glyph.getClass() == type;
 	}
 	private Armor theLastHasGlyph() {
 		Armor inside = this.inside;
@@ -1046,7 +1056,7 @@ public class Armor extends EquipableItem {
 		Armor theLast = theLastHasGlyph();
 		if (theLast != null && theLast.glyph != null && theLast.glyph.getClass() == type){
 			lvl += theLast.buffedLvl();
-			if (glyph.getClass() == theLast.glyph.getClass())
+			if (glyph != null && glyph.getClass() == theLast.glyph.getClass())
 				lvl++;
 		}
 		return lvl;

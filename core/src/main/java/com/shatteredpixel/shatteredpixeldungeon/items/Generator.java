@@ -36,6 +36,9 @@ import com.shatteredpixel.shatteredpixeldungeon.items.armor.RogueArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ScaleArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Type561Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.WarriorArmor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.X2Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.X3Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.X4Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.AlchemistsToolkit;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.CapeOfThorns;
@@ -911,7 +914,20 @@ public class Generator {
 		public Armor randomArmor(int floorSet) {
 			floorSet = (int)GameMath.gate(0, floorSet, floorSetTierProbs.length-1);
 
-			Armor a = (Armor)Reflection.newInstance(Category.ARMOR.classes[Random.chances(floorSetTierProbs[floorSet])]);
+			//按楼层档位抽取护甲阶级（索引 0=T1 ... 4=T5）
+			int tierIdx = Random.chances(floorSetTierProbs[floorSet]);
+			Class<?> armorCls = Category.ARMOR.classes[tierIdx];
+
+			//X系列外骨骼：解锁后可按仓库设置替换 T2-T4 护甲。
+			//随机数取自全局种子流，保证同一 seed 下替换结果可复现。
+			if (tierIdx >= 1 && tierIdx <= 3 && SPDSettings.exoArmorUnlocked()){
+				int exoMode = SPDSettings.exoSpawnMode();
+				if (exoMode == 2 || (exoMode == 1 && Random.Int(2) == 0)){
+					armorCls = EXO_ARMOR_BY_TIER[tierIdx - 1];
+				}
+			}
+
+			Armor a = (Armor)Reflection.newInstance(armorCls);
 			a.random();
 			return a;
 		}
@@ -1080,6 +1096,11 @@ public class Generator {
 			{0,  5, 30, 33, 27,  5},
 			{0,  0,  8, 35, 30, 35},
 			{0,  0,  8, 20, 40, 10}
+	};
+
+	//T2-T4 对应的 X 系列外骨骼（供 randomArmor 替换使用）
+	private static final Class<?>[] EXO_ARMOR_BY_TIER = new Class<?>[]{
+			X2Armor.class, X3Armor.class, X4Armor.class
 	};
 
 	private static final float[][] floorSetTierProbs = new float[][] {

@@ -778,7 +778,8 @@ public abstract class Char extends Actor {
 			if (src instanceof Corruption)                              icon = FloatingText.CORRUPTION;
 
 			boolean physical = icon == FloatingText.PHYS_DMG || icon == FloatingText.PHYS_DMG_NO_BLOCK;
-			boolean showTenacity = tenacityActive && dmg + shielded > 0;
+			//饥饿伤害不显示立场盾（韧性）图标，改用饥饿图标表达
+			boolean showTenacity = tenacityActive && dmg + shielded > 0 && !(src instanceof Hunger);
 			if (physical && hitMissIcons.length > 0){
 				int extraIcons = showTenacity ? 1 : 0;
 				int[] icons = Arrays.copyOf(hitMissIcons, hitMissIcons.length + extraIcons);
