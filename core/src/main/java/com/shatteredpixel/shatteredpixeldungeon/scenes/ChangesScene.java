@@ -171,6 +171,9 @@ public class ChangesScene extends PixelScene {
 			}
 		}
 
+		//收尾：最后一块若是独占左列的奇数项，其高度尚未计入 posY，
+		//否则内容高度会偏小，导致底部被裁切且无法滚动
+		posY = Math.max(posY, nextPosY);
 		content.setSize( panel.innerWidth(), (int)Math.ceil(posY) );
 
 		list.setRect(
