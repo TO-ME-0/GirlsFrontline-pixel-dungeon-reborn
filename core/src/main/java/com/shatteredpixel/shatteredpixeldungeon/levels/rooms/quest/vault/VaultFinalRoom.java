@@ -23,6 +23,7 @@ package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest.vault;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault.VaultBossElemental;
@@ -55,6 +56,7 @@ import com.watabou.noosa.Tilemap;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Callback;
+import com.watabou.utils.PathFinder;
 import com.watabou.utils.Point;
 import com.watabou.utils.Random;
 
@@ -247,10 +249,24 @@ public class VaultFinalRoom extends SpecialRoom {
 			int distance = Math.max(Math.abs(heroPos.x - lockedDoor.x), Math.abs(heroPos.y - lockedDoor.y));
 			//英雄离开时清除警告状态
 			if (distance <= 3){
+				int bossPoss = Dungeon.level.pointToCell(center());
+				//if something is occupying the boss's space, try to put him in an adjacent cell
+				if (Actor.findChar(bossPoss) != null){
+					ArrayList<Integer> candidates = new ArrayList<>();
+					for (int i : PathFinder.NEIGHBOURS8()){
+						int newPos = bossPoss + i;
+						if (Actor.findChar(newPos) == null && Dungeon.level.passable[newPos]){
+							candidates.add(newPos);
+						}
+					}
+					if (!candidates.isEmpty()){
+						bossPoss = Random.element(candidates);
+					}
+				}
 				Level.set(Dungeon.level.pointToCell(entryDoor), Terrain.LOCKED_DOOR);
 				GameScene.updateMap(Dungeon.level.pointToCell(entryDoor));
 				VaultBossElemental boss = new VaultBossElemental();
-				boss.pos = Dungeon.level.pointToCell(center());
+				boss.pos = bossPoss;
 				GameScene.add(boss, 1);
 				//延迟 1 回合入场，但先计算视野，防止开门就被突袭
 				boss.fieldOfView = new boolean[Dungeon.level.length()];

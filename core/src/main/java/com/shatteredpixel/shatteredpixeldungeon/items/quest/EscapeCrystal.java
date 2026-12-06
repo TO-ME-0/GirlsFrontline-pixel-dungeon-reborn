@@ -44,7 +44,6 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 // 改版的小恶魔使用 P7Sprite 皮肤，窗口图标随之替换
 import com.shatteredpixel.shatteredpixeldungeon.sprites.P7Sprite;
-import com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndBag;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndError;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
@@ -309,7 +308,7 @@ public class EscapeCrystal extends Item {
 		storedItems.put(ENERGY, Dungeon.energy);
 
 		Dungeon.quickslot.reset();
-		QuickSlotButton.reset();
+		updateQuickslot();
 		Dungeon.gold = Dungeon.energy = 0;
 		hero.belongings.clear();
 		if (testBag != null)
@@ -327,7 +326,7 @@ public class EscapeCrystal extends Item {
 
 		Dungeon.quickslot.reset();
 		Dungeon.quickslot.restorePlaceholders(storedItems.getBundle(QUICKSLOTS));
-		QuickSlotButton.reset();
+		updateQuickslot();
 
 		Dungeon.hero().belongings.restoreFromBundle(storedItems.getBundle(BELONGINGS));
 		if (testBag != null)
