@@ -471,13 +471,16 @@ public class WndCardTree extends Window {
 		boolean more = show.size() > CHIP_SLOTS || debugCell;
 
 		int slots = more ? CHIP_SLOTS - 1 : Math.min(show.size(), CHIP_SLOTS);
-		for (int i = 0; i < slots; i++) {
+		//实际可显示的卡数：debug 下 more 被强制为 true，但 show（已拥有+候选）可能不足甚至为空，
+		//需限制循环上限，避免对空列表 show.get(0) 越界
+		int chipCount = Math.min(slots, show.size());
+		for (int i = 0; i < chipCount; i++) {
 			buildChip(show.get(i), chipX(x, i), chipY(y, i));
 		}
 
 		if (more) {
-			float cx = chipX(x, slots);
-			float cy = chipY(y, slots);
+			float cx = chipX(x, chipCount);
+			float cy = chipY(y, chipCount);
 			String label = debugCell
 					? Messages.get(WndCardTree.class, "pick")
 					: Messages.get(WndCardTree.class, "more", show.size() - slots);
