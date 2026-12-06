@@ -17,6 +17,9 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.X2Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.X3Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.X4Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.Maccol;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.SaltyZongzi;
@@ -34,6 +37,7 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.SecondTitleScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Archs;
+import com.shatteredpixel.shatteredpixeldungeon.ui.CheckBox;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ExitButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
 import com.shatteredpixel.shatteredpixeldungeon.ui.OptionSlider;
@@ -53,6 +57,7 @@ import com.shatteredpixel.shatteredpixeldungeon.windows.WndSettings;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndStartGame;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndTabbed;
 import com.watabou.noosa.Camera;
+import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.PointerArea;
@@ -738,6 +743,10 @@ public class SeedFindScene extends PixelScene {
             for (int i = 0; i < category.classes.length; i++)
                 if (category.probs[i] >= 0f)
                     g.items.add((Class<? extends Item>) category.classes[i]);
+            //X 系列外骨骼：randomArmor 替换 T2-T4 护甲的产物，不在 ARMOR.classes 中，需手动列入候选
+            g.items.add(X2Armor.class);
+            g.items.add(X3Armor.class);
+            g.items.add(X4Armor.class);
             groups.add(g);
 
             // wands
@@ -988,6 +997,45 @@ public class SeedFindScene extends PixelScene {
                 content.add(missingSlider);
                 missingSlider.setRect(1, pos, w - 2, 24);
                 pos = missingSlider.bottom() + 4;
+
+                // —— 仓库生成开关联动：与 0 层储存仓库共用 SPDSettings，双向同步 ——
+                // P90 入池：需已在机密商店永久解锁，未解锁置灰不可调（保证查种结果=真实局内）
+                CheckBox p90Box = new CheckBox("P90 加入生成池") {
+                    @Override
+                    protected void onClick() {
+                        if (!SPDSettings.p90Unlocked()) return;
+                        super.onClick();
+                        SPDSettings.p90Spawn(checked());
+                        Generator.refreshUnlockables();
+                    }
+                };
+                p90Box.checked(SPDSettings.p90Unlocked() && SPDSettings.p90Spawn());
+                if (!SPDSettings.p90Unlocked()) { p90Box.active = false; p90Box.alpha(0.4f); }
+                content.add(p90Box);
+                p90Box.setRect(1, pos, w - 2, 18);
+                pos = p90Box.bottom() + 4;
+
+                // X 外骨骼替换 T2-T4 概率：0% / 50% / 100%，需已永久解锁，未解锁置灰
+                OptionSlider exoSlider = new OptionSlider("X外骨骼替换T2-T4概率", "0%", "100%", 0, 2) {
+                    @Override
+                    protected void onChange() {
+                        if (!SPDSettings.exoArmorUnlocked()) return;
+                        SPDSettings.exoSpawnMode(getSelectedValue());
+                        Generator.refreshUnlockables();
+                    }
+                };
+                exoSlider.setSelectedValue(SPDSettings.exoArmorUnlocked() ? SPDSettings.exoSpawnMode() : 0);
+                content.add(exoSlider);
+                exoSlider.setRect(1, pos, w - 2, 24);
+                if (!SPDSettings.exoArmorUnlocked()) {
+                    exoSlider.active = false;
+                    //OptionSlider 继承自 Component 无 alpha()，用半透明遮罩实现置灰禁用
+                    ColorBlock exoDim = new ColorBlock(w - 2, 24, 0x99000000);
+                    exoDim.x = 1;
+                    exoDim.y = pos;
+                    content.add(exoDim);
+                }
+                pos = exoSlider.bottom() + 4;
 
                 startBtn = new RedButton("开始查找") {
                     @Override
