@@ -1177,9 +1177,7 @@ public class GameScene extends PixelScene {
 	}
 	
 	public static void add( Mob mob ) {
-		Dungeon.level.mobs.add( mob );
-		scene.addMobSprite( mob );
-		Actor.add( mob );
+		add( mob, 0f );
 	}
 
 	public static void addSprite( Mob mob ) {
@@ -1189,7 +1187,9 @@ public class GameScene extends PixelScene {
 	public static void add( Mob mob, float delay ) {
 		Dungeon.level.mobs.add( mob );
 		scene.addMobSprite( mob );
-		Actor.addDelayed( mob, delay );
+		//新生成怪物的首次行动对齐到未来的整数回合：先加延迟，再向上取整
+		float spawnTime = (float)Math.ceil( Actor.now() + delay );
+		Actor.addDelayed( mob, spawnTime - Actor.now() );
 	}
 	
 	public static void add( EmoIcon icon ) {
