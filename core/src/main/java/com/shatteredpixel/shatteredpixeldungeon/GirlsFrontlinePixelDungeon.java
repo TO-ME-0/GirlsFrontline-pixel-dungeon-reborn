@@ -117,11 +117,17 @@ public class GirlsFrontlinePixelDungeon extends Game {
 				com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Uro.BombAbility.class,
 				"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu$BombAbility" );
 		Bundle.addAlias(
+				com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Uro.BombAbility.BombItem.class,
+				"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu$BombAbility$BombItem" );
+		Bundle.addAlias(
 				com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Uro.FireAbility.class,
 				"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu$FireAbility" );
 		Bundle.addAlias(
 				com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Uro.ShockerAbility.class,
 				"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu$ShockerAbility" );
+		Bundle.addAlias(
+				com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Uro.ShockerAbility.ShockerItem.class,
+				"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu$ShockerAbility$ShockerItem" );
 		Bundle.addAlias(
 				com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Disloli.class,
 				"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DwarfKing" );

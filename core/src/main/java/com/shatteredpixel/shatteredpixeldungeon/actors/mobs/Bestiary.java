@@ -176,11 +176,11 @@ public enum Bestiary {
 
         RARE.addEntities(RatXMAS.class, Albino.class, GnollSWAP.class,
                 Bandit.class, GolyatPlus.class,
-                SpinnerCat.class,
+                CausticSlime.class, SpinnerCat.class,
                 Elemental.ChaosElemental.class, Senior.class,
                 Typhoon.class,
-                CrystalMimic.class, ArmoredStatue.class,
-                ArmoredBrute.class);
+                CrystalMimic.class, EbonyMimic.class,
+                ArmoredStatue.class, ArmoredBrute.class);
 
         QUEST.addEntities(FetidRat.class, JaegerTrickster.class, GreatCrab.class,
                 Elemental.NewbornFireElemental.class, RotLasher.class, RotHeart.class);

@@ -56,11 +56,17 @@ public class Gun562Accessories extends Item{
 			gun562.clone(gun561).identify();
 			Dungeon.quickslot.replaceSlot(gun561, gun562);
 			if (gun561.isEquipped(hero)) {
+				//先卸下旧枪：doUnequip 会调 onDetach 清理 charger buff、清除 quickslot 引用
+				gun561.doUnequip(hero, false, false);
+				//再装备新枪（collect=false 避免尝试放回背包，直接覆盖引用）
 				hero.belongings.weapon = gun562;
 				gun562.activate(hero);
-			}
-			else
+			} else {
+				//旧枪在背包：detach 移除
 				gun561.detach(hero.belongings.backpack);
+				//新枪放进背包
+				gun562.collect(hero.belongings.backpack);
+			}
 			hero.spendAndNext(3f);
 			detach(hero.belongings.backpack);
 			GLog.i(Messages.get(this,"succeed!"));
@@ -70,11 +76,17 @@ public class Gun562Accessories extends Item{
 			gun562Old.clone(gun561Old).identify();
 			Dungeon.quickslot.replaceSlot(gun561Old, gun562Old);
 			if (gun561Old.isEquipped(hero)) {
+				//先卸下旧枪：doUnequip 会调 onDetach 清理 charger buff、清除 quickslot 引用
+				gun561Old.doUnequip(hero, false, false);
+				//再装备新枪
 				hero.belongings.weapon = gun562Old;
 				gun562Old.activate(hero);
-			}
-			else
+			} else {
+				//旧枪在背包：detach 移除
 				gun561Old.detach(hero.belongings.backpack);
+				//新枪放进背包（之前漏掉了！导致新枪悬空消失）
+				gun562Old.collect(hero.belongings.backpack);
+			}
 			hero.spendAndNext(3f);
 			detach(hero.belongings.backpack);
 			GLog.i(Messages.get(this,"succeed!"));
