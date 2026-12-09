@@ -26,6 +26,7 @@ import static com.watabou.utils.Reflection.newInstance;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.QuickSlot;
 import com.shatteredpixel.shatteredpixeldungeon.Rankings;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -163,6 +164,11 @@ public class Item implements Bundlable {
 
 	public String defaultAction(){
 		return defaultAction;
+	}
+
+	//该动作是否需要进入自动瞄准（仅当绑定动作就是物品的默认动作时，才沿用 usesTargeting）
+	public boolean usesTargeting(String action){
+		return usesTargeting && (action == null || action.equals(defaultAction()));
 	}
 
 	public void execute( Hero hero ) {
@@ -739,6 +745,8 @@ public class Item implements Bundlable {
 	private static final String CURSED			= "cursed";
 	private static final String CURSED_KNOWN	= "cursedKnown";
 	private static final String QUICKSLOT		= "quickslotpos";
+	private static final String QUICKSLOT_POSITIONS	= "quickslot_positions";
+	private static final String QUICKSLOT_ACTIONS	= "quickslot_actions";
 	private static final String KEPT_LOST       = "kept_lost";
     private static final String UPGRADEUSED     = "UpgradeUSED";
     private static final String NOTED           = "noted";
@@ -765,6 +773,22 @@ public class Item implements Bundlable {
 		bundle.put( CURSED_KNOWN, cursedKnown );
 		if (Dungeon.quickslot.contains(this)) {
 			bundle.put( QUICKSLOT, Dungeon.quickslot.getSlot(this) );
+			//一个物品实例可绑定多个槽位（不同动作），完整记录 (槽位, 动作ID) 供读档绑回同一实例
+			java.util.ArrayList<Integer> positions = new java.util.ArrayList<>();
+			java.util.ArrayList<String> acts = new java.util.ArrayList<>();
+			for (int i = 0; i < QuickSlot.SIZE; i++) {
+				if (Dungeon.quickslot.getItem(i) == this) {
+					positions.add(i);
+					String act = Dungeon.quickslot.getAction(i);
+					//空串代表 null（跟随默认动作），避免 JSON null 的兼容问题
+					acts.add(act == null ? "" : act);
+				}
+			}
+			int[] posArr = new int[positions.size()];
+			for (int i = 0; i < posArr.length; i++)
+				posArr[i] = positions.get(i);
+			bundle.put( QUICKSLOT_POSITIONS, posArr );
+			bundle.put( QUICKSLOT_ACTIONS, acts.toArray(new String[0]) );
 		}
 		bundle.put( KEPT_LOST, keptThoughLostInvent );
 
@@ -803,7 +827,15 @@ public class Item implements Bundlable {
 
 		//only want to populate slot on first load.
 		if (Dungeon.hero() == null) {
-			if (bundle.contains(QUICKSLOT)) {
+			if (bundle.contains(QUICKSLOT_POSITIONS) && bundle.contains(QUICKSLOT_ACTIONS)) {
+				int[] positions = bundle.getIntArray(QUICKSLOT_POSITIONS);
+				String[] acts = bundle.getStringArray(QUICKSLOT_ACTIONS);
+				for (int i = 0; i < positions.length; i++) {
+					String act = (acts != null && i < acts.length && !acts[i].isEmpty()) ? acts[i] : null;
+					Dungeon.quickslot.setSlot(positions[i], this, act);
+				}
+			} else if (bundle.contains(QUICKSLOT)) {
+				//旧档：只记录了一个槽位，读作“跟随默认动作”，保留旧行为
 				Dungeon.quickslot.setSlot(bundle.getInt(QUICKSLOT), this);
 			}
 		}

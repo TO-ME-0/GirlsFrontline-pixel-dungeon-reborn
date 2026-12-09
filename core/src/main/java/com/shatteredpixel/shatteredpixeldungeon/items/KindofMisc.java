@@ -33,6 +33,7 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
 
+import java.util.ArrayList;
 
 public abstract class KindofMisc extends EquipableItem {
 
@@ -101,7 +102,10 @@ public abstract class KindofMisc extends EquipableItem {
 							//we directly remove the item because we want to have inventory capacity
 							// to unequip the equipped one, but don't want to trigger any other
 							// item detaching logic
-							int slot = Dungeon.quickslot.getSlot(KindofMisc.this);
+							//记录快捷栏绑定（可能有多格、不同动作），装备后原样绑回
+							ArrayList<Integer> slotIdxs = Dungeon.quickslot.getSlots(KindofMisc.this);
+							ArrayList<String> slotActs = new ArrayList<>(slotIdxs.size());
+							for (int s : slotIdxs) slotActs.add(Dungeon.quickslot.getAction(s));
 							Dungeon.hero().belongings.backpack.items.remove(KindofMisc.this);
 							if (equipped.doUnequip(hero, true, false)) {
 								//swap out equip in misc slot if needed
@@ -117,7 +121,9 @@ public abstract class KindofMisc extends EquipableItem {
 							} else {
 								Dungeon.hero().belongings.backpack.items.add(KindofMisc.this);
 							}
-							if (slot != -1) Dungeon.quickslot.setSlot(slot, KindofMisc.this);
+							for (int i = 0; i < slotIdxs.size(); i++) {
+								Dungeon.quickslot.setSlot(slotIdxs.get(i), KindofMisc.this, slotActs.get(i));
+							}
 							updateQuickslot();
 						}
 

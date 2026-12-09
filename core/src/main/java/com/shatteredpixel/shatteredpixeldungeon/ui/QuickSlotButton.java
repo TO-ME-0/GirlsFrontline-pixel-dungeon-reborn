@@ -27,17 +27,22 @@ import com.shatteredpixel.shatteredpixeldungeon.SPDAction;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LostInventory;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.BArray;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndBag;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndKeyBindings;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
 import com.watabou.input.GameAction;
 import com.watabou.noosa.Image;
 import com.watabou.utils.PathFinder;
+
+import java.util.ArrayList;
 
 public class QuickSlotButton extends Button {
 	
@@ -83,8 +88,12 @@ public class QuickSlotButton extends Button {
 				if (!Dungeon.hero().isAlive() || !Dungeon.hero().ready){
 					return;
 				}
-				if (targeting) {
-					int cell = autoAim(lastTarget, select(slotNum));
+				Item clicked = select(slotNum);
+				//瞄准态下，只有“当前槽位绑定动作是瞄准动作”才继续自动瞄准
+				boolean aim = targeting && clicked != null
+						&& clicked.usesTargeting(resolveAction(slotNum, clicked));
+				if (aim) {
+					int cell = autoAim(lastTarget, clicked);
 
 					if (cell != -1){
 						GameScene.handleCell(cell);
@@ -93,11 +102,18 @@ public class QuickSlotButton extends Button {
 						GameScene.handleCell( lastTarget.pos );
 					}
 				} else {
-					Item item = select(slotNum);
-					if (Dungeon.hero().belongings.contains(item) && !GameScene.cancel()) {
+					if (targeting) cancel(); //非瞄准动作：退出旧瞄准态
+					Item item = clicked;
+					if (item != null && Dungeon.hero().belongings.contains(item) && !GameScene.cancel()) {
+						//按槽位绑定的动作执行；未绑定动作时跟随默认动作
+						String action = resolveAction(slotNum, item);
+						if (!isActionAvailable(item, action)) {
+							GLog.w(Messages.get(QuickSlotButton.class, "action_unavailable"));
+							return;
+						}
 						GameScene.centerNextWndOnInvPane();
-						item.execute(Dungeon.hero());
-						if (item.usesTargeting) {
+						item.execute(Dungeon.hero(), action);
+						if (item.usesTargeting(action)) {
 							useTargeting();
 						}
 					}
@@ -132,9 +148,12 @@ public class QuickSlotButton extends Button {
 			protected String hoverText() {
 				if (item == null){
 					return Messages.titleCase(Messages.get(WndKeyBindings.class, "quickslot_" + (slotNum+1)));
-				} else {
-					return super.hoverText();
 				}
+				String action = Dungeon.quickslot.getAction(slotNum);
+				if (action != null) {
+					return Messages.titleCase(item.name() + " - " + item.actionName(action, Dungeon.hero()));
+				}
+				return super.hoverText();
 			}
 		};
 		slot.showExtraInfo( false );
@@ -191,9 +210,13 @@ public class QuickSlotButton extends Button {
 	protected String hoverText() {
 		if (slot.item == null){
 			return Messages.titleCase(Messages.get(WndKeyBindings.class, "quickslot_" + (slotNum+1)));
-		} else {
-			return super.hoverText();
 		}
+		//已绑定具体动作时，在名称后附带动作译名（跟随默认动作则不显示）
+		String action = Dungeon.quickslot.getAction(slotNum);
+		if (action != null) {
+			return Messages.titleCase(slot.item.name() + " - " + slot.item.actionName(action, Dungeon.hero()));
+		}
+		return super.hoverText();
 	}
 	
 	@Override
@@ -220,17 +243,70 @@ public class QuickSlotButton extends Button {
 
 		@Override
 		public boolean itemSelectable(Item item) {
-			return item.defaultAction != null;
+			return item.defaultAction != null || item.defaultAction() != null || Dungeon.quickslot.contains(item);
 		}
 
 		@Override
 		public void onSelect(Item item) {
 			if (item != null) {
-				Dungeon.quickslot.setSlot( slotNum , item );
-				refresh();
+				if (Dungeon.quickslot.contains(item)) {
+					//已入栏：让玩家从可用动作里挑一个绑定到本槽位
+					chooseAction(item);
+				} else {
+					//首次入栏：绑定当时的默认动作
+					Dungeon.quickslot.setSlot(slotNum, item, item.defaultAction());
+					refresh();
+				}
 			}
 		}
 	};
+
+	//已入栏物品再次被选中时，弹出动作选择
+	private void chooseAction(final Item item) {
+		final Hero hero = Dungeon.hero();
+		final ArrayList<String> ids = new ArrayList<>();
+		final ArrayList<String> labels = new ArrayList<>();
+
+		String def = item.defaultAction();
+		if (def != null) {
+			ids.add(def);
+			labels.add(item.actionName(def, hero));
+		}
+		for (String a : item.actions(hero)) {
+			if (a == null || ids.contains(a)) continue;
+			ids.add(a);
+			labels.add(item.actionName(a, hero));
+		}
+
+		if (ids.isEmpty()) return;
+		if (ids.size() == 1) {
+			Dungeon.quickslot.setSlot(slotNum, item, ids.get(0));
+			refresh();
+			return;
+		}
+
+		GameScene.show(new WndOptions(Messages.get(QuickSlotButton.class, "select_action"),
+				item.name(), false, labels.toArray(new String[0])) {
+			@Override
+			protected void onSelect(int index) {
+				Dungeon.quickslot.setSlot(slotNum, item, ids.get(index));
+				refresh();
+			}
+		});
+	}
+
+	//槽位绑定的动作；未绑定（null）时跟随物品当前默认动作
+	private static String resolveAction(int slotNum, Item item) {
+		String action = Dungeon.quickslot.getAction(slotNum);
+		return action != null ? action : item.defaultAction();
+	}
+
+	//绑定的动作当前是否可用
+	private static boolean isActionAvailable(Item item, String action) {
+		if (action == null) return false;
+		if (action.equals(item.defaultAction())) return true;
+		return item.actions(Dungeon.hero()).contains(action);
+	}
 
 	private static Item select(int slotNum){
 		return Dungeon.quickslot.getItem( slotNum );

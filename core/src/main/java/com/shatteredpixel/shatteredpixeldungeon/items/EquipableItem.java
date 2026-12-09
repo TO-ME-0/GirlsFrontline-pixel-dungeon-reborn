@@ -74,11 +74,16 @@ public abstract class EquipableItem extends Item {
 		if (action.equals( AC_EQUIP )) {
 			//In addition to equipping itself, item reassigns itself to the quickslot
 			//This is a special case as the item is being removed from inventory, but is staying with the hero.
-			int slot = Dungeon.quickslot.getSlot( this );
+			//装备过程中会清空该物品的快捷栏绑定，这里先快照全部（槽位, 动作）再原样绑回
+			ArrayList<Integer> slotIdxs = Dungeon.quickslot.getSlots( this );
+			ArrayList<String> slotActs = new ArrayList<>( slotIdxs.size() );
+			for (int s : slotIdxs) slotActs.add( Dungeon.quickslot.getAction( s ) );
 			doEquip(hero);
             Tracker(hero);
-			if (slot != -1) {
-				Dungeon.quickslot.setSlot( slot, this );
+			for (int i = 0; i < slotIdxs.size(); i++) {
+				Dungeon.quickslot.setSlot( slotIdxs.get(i), this, slotActs.get(i) );
+			}
+			if (!slotIdxs.isEmpty()) {
 				updateQuickslot();
 			}
 		} else if (action.equals( AC_UNEQUIP )) {
