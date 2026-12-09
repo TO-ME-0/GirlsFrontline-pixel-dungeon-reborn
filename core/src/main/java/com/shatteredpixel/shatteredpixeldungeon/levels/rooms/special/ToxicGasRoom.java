@@ -47,6 +47,22 @@ public class ToxicGasRoom extends SpecialRoom {
 	public int minHeight() { return 7; }
 
 	@Override
+	public void createContents( Level level ) {
+		Item main = new Gold().random();
+		main.quantity(main.quantity()*2);
+		level.addHeapToCreate( level.createHeap( main, Heap.Type.SKELETON, Heap.Room.NONE ) );
+
+		for (int i = 0; i < 2; i++){
+			Item item = level.findPrizeItem(TrinketCatalyst.class);
+			if (item == null) item = new Gold().random();
+			Heap heap = level.createHeap( item, Heap.Type.CHEST, Heap.Room.NONE );
+			level.addHeapToCreate( heap );
+		}
+
+		level.addItemToSpawn(new PotionOfPurity());
+	}
+
+	@Override
 	public void paint(Level level) {
 
 		Painter.fill( level, this, Terrain.WALL );
@@ -95,19 +111,14 @@ public class ToxicGasRoom extends SpecialRoom {
 		}
 
 		goldPositions.remove((Integer) furthestPos);
-		Item mainGold = new Gold().random();
-		mainGold.quantity(mainGold.quantity()*2);
-		level.drop(mainGold, furthestPos).type = Heap.Type.SKELETON;
+		//预生成顺序：第 0 个是双倍金币骷髅，其余是宝箱
+		ArrayList<Heap> heaps = level.createdHeaps(this);
+		level.placeCreatedHeap( heaps.get(0), furthestPos );
 
-		//催化剂生成暂关闭（概率 0），保留代码待后续启用
-		float catalystChance = 0f;
-		for (int i = 0; i < 2; i++){
-			Item item = catalystChance > 0f ? level.findPrizeItem(TrinketCatalyst.class) : null;
-			if (item == null) item = new Gold().random();
-			level.drop(item, goldPositions.remove(0)).type = Heap.Type.CHEST;
+		for (int i = 1; i < heaps.size(); i++){
+			level.placeCreatedHeap( heaps.get(i), goldPositions.remove(0) );
 		}
 
-		level.addItemToSpawn(new PotionOfPurity());
 		//解谜房池子事实：本层池子固定加入一瓶净化药水，看见房间内部即激活
 		AutoIdentify.tagFloor(new int[]{Dungeon.floorCode(level.levelDepth, level.branch)}, IdentifyKnowledge.Category.POTION,
 				new Class[]{PotionOfPurity.class}, 1, 1, left, top, right, bottom,

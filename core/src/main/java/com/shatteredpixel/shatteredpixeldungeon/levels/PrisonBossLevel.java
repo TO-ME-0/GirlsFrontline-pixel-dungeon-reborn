@@ -602,14 +602,17 @@ public class PrisonBossLevel extends Level {
 	protected void createMobs() {
 		tengu = new Uro(); //We want to keep track of tengu independently of other mobs, he's not always in the level.
 	}
-	
+
 	@Override
 	public Actor addRespawner() {
 		return null;
 	}
 	
 	@Override
-	protected void createItems() {
+	protected void createItems() {}
+
+	@Override
+	protected void placeItems() {
 		Item item = Bones.get();
 		if (item != null) {
 			drop( item, randomRespawnCell( null ) ).setHauntedIfCursed().type = Heap.Type.REMAINS;

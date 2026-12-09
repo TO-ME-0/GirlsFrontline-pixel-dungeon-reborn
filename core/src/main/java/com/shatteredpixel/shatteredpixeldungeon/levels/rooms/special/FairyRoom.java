@@ -46,13 +46,18 @@ public class FairyRoom extends SpecialRoom {
     public int maxHeight() { return rate * 2 + 1; }
     public int itemPos  =   -1;
 
+	@Override
+	public void createContents( Level level ) {
+		level.addMobToCreate( new DEL() );
+	}
+
 	public void paint( Level level ) {
 		
 		Painter.fill( level, this, Terrain.WALL );
 		Painter.fill( level, this, 1, Terrain.EMPTY_SP );
 
         int pos = level.pointToCell(center());
-        Mob del = new DEL();
+        Mob del = level.createdMobs(this).get(0);
         del.pos = pos;
         level.mobs.add( del );
 

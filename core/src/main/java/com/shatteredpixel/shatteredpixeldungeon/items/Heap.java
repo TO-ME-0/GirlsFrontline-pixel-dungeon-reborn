@@ -132,8 +132,10 @@ public class Heap implements Bundlable {
 	public float opacity() {
 		return opacity == 0 ? opacity = CrackedSpyglass.opacity() : opacity;
 	}
-	public void opacityReroll() {
-		opacity = Random.NormalFloat(3) * opacity();
+	public float opacityReroll() {
+		if (opacity == 1F)
+			return 1F;
+		return opacity = Random.NormalFloat(3) * opacity();
 	}
 	public LinkedList<Item> items = new LinkedList<>();
 	

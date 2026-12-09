@@ -36,6 +36,13 @@ import com.watabou.utils.Point;
 
 public class CryptRoom extends SpecialRoom {
 
+	@Override
+	public void createContents( Level level ) {
+		level.addHeapToCreate( level.createHeap( prize( level ), Heap.Type.TOMB, Heap.Room.Crypt ) );
+
+		level.addItemToSpawn( new IronKey( Dungeon.depth() ) );
+	}
+
 	public void paint( Level level ) {
 		
 		Painter.fill( level, this, Terrain.WALL );
@@ -48,7 +55,6 @@ public class CryptRoom extends SpecialRoom {
 		Door entrance = entrance();
 		
 		entrance.set( Door.Type.LOCKED );
-		level.addItemToSpawn( new IronKey( Dungeon.depth() ) );
 		
 		if (entrance.x == left) {
 			Painter.set( level, new Point( right-1, top+1 ), Terrain.STATUE );
@@ -68,7 +74,7 @@ public class CryptRoom extends SpecialRoom {
 			cy = top + 2;
 		}
 		
-		level.drop( prize( level ), cx + cy * level.width() ).setType(Heap.Type.TOMB).setRoom(Heap.Room.Crypt);
+		level.placeCreatedHeap( level.createdHeaps(this).get(0), cx + cy * level.width() );
 	}
 	
 	private static Item prize( Level level ) {

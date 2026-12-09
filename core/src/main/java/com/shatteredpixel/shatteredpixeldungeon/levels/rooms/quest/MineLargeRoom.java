@@ -25,6 +25,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.CrystalGuardian;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.FungalSentry;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollGuard;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollSapper;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Blacksmith;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -41,6 +42,23 @@ import com.watabou.utils.Random;
 import java.util.ArrayList;
 
 public class MineLargeRoom extends CaveRoom {
+
+	@Override
+	public void createContents(Level level) {
+		int type = Blacksmith.Quest.type();
+		if (type == Blacksmith.Quest.CRYSTAL) {
+			CrystalGuardian crystalGuardian = new CrystalGuardian();
+			level.addMobToCreate(crystalGuardian);
+		} else if (type == Blacksmith.Quest.GNOLL) {
+			GnollSapper sapper = new GnollSapper();
+			GnollGuard guard = new GnollGuard();
+			level.addMobToCreate(sapper);
+			level.addMobToCreate(guard);
+		} else if (type == Blacksmith.Quest.FUNGI) {
+			FungalSentry sentry = new FungalSentry();
+			level.addMobToCreate(sentry);
+		}
+	}
 
 	@Override
 	public float[] sizeCatProbs() {
@@ -68,6 +86,8 @@ public class MineLargeRoom extends CaveRoom {
 	public void paint(Level level) {
 		super.paint(level);
 
+		ArrayList<Mob> mobs = level.createdMobs(this);
+
 		if (Blacksmith.Quest.type() == Blacksmith.Quest.CRYSTAL){
 			Painter.fillEllipse(level, this, 3, Terrain.MINE_CRYSTAL);
 			Painter.fillEllipse(level, this, 4, Terrain.EMPTY);
@@ -93,9 +113,9 @@ public class MineLargeRoom extends CaveRoom {
 				}
 			}
 
-			CrystalGuardian m = new CrystalGuardian();
-			m.pos = level.pointToCell(p);
-			level.mobs.add(m);
+			Mob crystalGuardian = mobs.get(0);
+			crystalGuardian.pos = level.pointToCell(p);
+			level.mobs.add(crystalGuardian);
 			Painter.set(level, p, Terrain.EMPTY);
 
 		} else if (Blacksmith.Quest.type() == Blacksmith.Quest.GNOLL){
@@ -119,20 +139,21 @@ public class MineLargeRoom extends CaveRoom {
 				}
 			}
 
+			GnollSapper sapper = (GnollSapper) mobs.get(0);
+			GnollGuard guard = (GnollGuard) mobs.get(1);
+
 			int sapperPos = level.pointToCell(random(5));
-			GnollSapper s = new GnollSapper();
-			s.pos = sapperPos;
-			s.spawnPos = s.pos;
-			level.mobs.add(s);
+			sapper.pos = sapperPos;
+			sapper.spawnPos = sapper.pos;
+			level.mobs.add(sapper);
 
 			int guardPos;
 			do {
 				guardPos = sapperPos+PathFinder.NEIGHBOURS8()[Random.Int(8)];
 			} while (level.map[guardPos] != Terrain.EMPTY);
-			GnollGuard g = new GnollGuard();
-			g.pos = guardPos;
-			level.mobs.add(g);
-			s.linkPartner(g);
+			guard.pos = guardPos;
+			level.mobs.add(guard);
+			sapper.linkPartner(guard);
 
 			int barricades = Random.Int(2) == 0 ? 2 : 1;
 			for (int i = 0; i < barricades; i ++){
@@ -194,9 +215,9 @@ public class MineLargeRoom extends CaveRoom {
 			}
 
 			Point pnt = center();
-			FungalSentry m = new FungalSentry();
-			m.pos = level.pointToCell(pnt);
-			level.mobs.add(m);
+			Mob sentry = mobs.get(0);
+			sentry.pos = level.pointToCell(pnt);
+			level.mobs.add(sentry);
 			Painter.set(level, pnt, Terrain.GRASS);
 
 			//哨卫正上方不放高草

@@ -33,11 +33,43 @@ import com.watabou.utils.GameMath;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 
+import java.util.ArrayList;
+
 public class VaultBookcaseTreasureRoom extends VaultTreasureRoom {
+
+	@Override
+	public void createContents( Level level ) {
+		Item treasureItem = level.findPrizeItem();
+		if (treasureItem != null){
+			level.addHeapToCreate( level.createHeap( treasureItem, Heap.Type.HEAP, Heap.Room.NONE ) );
+		}
+
+		level.addHeapToCreate( level.createHeap( ((VaultLevel)level).createEquipment(2), Heap.Type.CHEST, Heap.Room.NONE ) );
+
+		treasureItem = ((VaultLevel) level).findT3SolveItem();
+		if (treasureItem == null){
+			treasureItem = ((VaultLevel) level).createConsumabe(2);
+		}
+		level.addHeapToCreate( level.createHeap( treasureItem, Heap.Type.HEAP, Heap.Room.NONE ) );
+
+		level.addHeapToCreate( level.createHeap( new DwarfToken(), Heap.Type.HEAP, Heap.Room.NONE ) );
+
+		level.addItemToSpawn(new PotionOfLiquidFlame());
+	}
 
 	@Override
 	public void paint(Level level) {
 		Painter.fill( level, this, Terrain.WALL );
+
+		ArrayList<Heap> heaps = level.createdHeaps(this);
+		int heapIdx = 0;
+		Heap prize = null;
+		if (heaps.size() == 4){
+			prize = heaps.get(heapIdx++);
+		}
+		Heap equipment = heaps.get(heapIdx++);
+		Heap solveItem = heaps.get(heapIdx++);
+		Heap token = heaps.get(heapIdx++);
 
 		Door entrance = entrance();
 		entrance.set( Door.Type.REGULAR );
@@ -74,25 +106,16 @@ public class VaultBookcaseTreasureRoom extends VaultTreasureRoom {
 		Painter.set(level, firstItem, Terrain.PEDESTAL);
 		Painter.set(level, secondItem, Terrain.PEDESTAL);
 
-		Item treasureItem = level.findPrizeItem();
-		if (treasureItem != null){
-			level.drop(treasureItem, firstItem);
+		if (prize != null){
+			level.placeCreatedHeap(prize, firstItem);
 		}
 
-		treasureItem = ((VaultLevel)level).createEquipment(2);
-		level.drop(treasureItem,secondItem).type = Heap.Type.CHEST;
+		level.placeCreatedHeap(equipment, secondItem);
 
-		treasureItem = ((VaultLevel)level).findT3SolveItem();
-		if (treasureItem == null){
-			treasureItem = ((VaultLevel) level).createConsumabe(2);
-		}
 		//reborn 的 PathFinder.NEIGHBOURS8 是方法而非字段
-		level.drop(treasureItem, secondItem + PathFinder.NEIGHBOURS8()[Random.Int(PathFinder.NEIGHBOURS8().length)]);
+		level.placeCreatedHeap(solveItem, secondItem + PathFinder.NEIGHBOURS8()[Random.Int(PathFinder.NEIGHBOURS8().length)]);
 
-		treasureItem = new DwarfToken();
-		level.drop(treasureItem, secondItem + PathFinder.NEIGHBOURS8()[Random.Int(PathFinder.NEIGHBOURS8().length)]);
-
-		level.addItemToSpawn(new PotionOfLiquidFlame());
+		level.placeCreatedHeap(token, secondItem + PathFinder.NEIGHBOURS8()[Random.Int(PathFinder.NEIGHBOURS8().length)]);
 
 		Painter.drawInside(level, this, entrance, 2, Terrain.EMPTY_SP);
 

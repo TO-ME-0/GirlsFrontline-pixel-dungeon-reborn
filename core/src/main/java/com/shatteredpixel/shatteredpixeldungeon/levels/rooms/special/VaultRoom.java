@@ -39,6 +39,23 @@ import java.util.Arrays;
 
 public class VaultRoom extends SpecialRoom {
 
+	@Override
+	public void createContents( Level level ) {
+		prizeClasses.clear();
+		prizeClasses.addAll(Arrays.asList(Generator.Category.WAND,
+				Generator.Category.RING,
+				Generator.Category.ARTIFACT));
+		Random.shuffle(prizeClasses);
+
+		Heap i1 = level.createHeap( prize( level ), Heap.Type.CRYSTAL_CHEST, Heap.Room.NONE );
+		Heap i2 = level.createHeap( prize( level ), Heap.Type.CRYSTAL_CHEST, Heap.Room.NONE );
+		level.addHeapToCreate( i1 );
+		level.addHeapToCreate( i2 );
+
+		level.addItemToSpawn( new CrystalKey( Dungeon.depth() ) );
+		level.addItemToSpawn( new IronKey( Dungeon.depth() ) );
+	}
+
 	public void paint( Level level ) {
 
 		Painter.fill( level, this, Terrain.WALL );
@@ -49,17 +66,11 @@ public class VaultRoom extends SpecialRoom {
 		int cy = (top + bottom) / 2;
 		int c = cx + cy * level.width();
 		
-		Random.shuffle(prizeClasses);
-		
-		Item i1, i2;
-		i1 = prize( level );
-		i2 = prize( level );
-		level.drop( i1, c ).type = Heap.Type.CRYSTAL_CHEST;
-		level.drop( i2, c + PathFinder.NEIGHBOURS8()[Random.Int( 8 )]).type = Heap.Type.CRYSTAL_CHEST;
-		level.addItemToSpawn( new CrystalKey( Dungeon.depth() ) );
+		ArrayList<Heap> prizes = level.createdHeaps(this);
+		level.placeCreatedHeap( prizes.get(0), c );
+		level.placeCreatedHeap( prizes.get(1), c + PathFinder.NEIGHBOURS8()[Random.Int( 8 )] );
 		
 		entrance().set( Door.Type.LOCKED );
-		level.addItemToSpawn( new IronKey( Dungeon.depth() ) );
 	}
 	
 	private Item prize( Level level ) {

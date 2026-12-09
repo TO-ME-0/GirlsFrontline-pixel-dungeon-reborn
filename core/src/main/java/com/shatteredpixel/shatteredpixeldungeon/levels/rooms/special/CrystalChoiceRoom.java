@@ -35,7 +35,32 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.EmptyRoom;
 import com.watabou.utils.Point;
 import com.watabou.utils.Random;
 
+import java.util.ArrayList;
+
 public class CrystalChoiceRoom extends SpecialRoom {
+
+	@Override
+	public void createContents( Level level ) {
+		int n = Random.NormalIntRange(3, 4);
+		for (int i = 0; i < n; i++){
+			Item reward = Generator.random(Random.oneOf(
+					Generator.Category.POTION,
+					Generator.Category.SCROLL
+			));
+			Heap heap = level.createHeap( reward, Heap.Type.HEAP, Heap.Room.Choice );
+			level.addHeapToCreate( heap );
+		}
+
+		Item hiddenItem = Generator.random(Random.oneOf(
+				Generator.Category.WAND,
+				Generator.Category.RING,
+				Generator.Category.ARTIFACT
+		));
+		level.addHeapToCreate( level.createHeap( hiddenItem, Heap.Type.CHEST, Heap.Room.Choice ) );
+
+		level.addItemToSpawn( new CrystalKey( Dungeon.depth() ) );
+		level.addItemToSpawn( new IronKey( Dungeon.depth() ) );
+	}
 
 	@Override
 	public int minWidth() { return 7; }
@@ -102,12 +127,10 @@ public class CrystalChoiceRoom extends SpecialRoom {
 			room2 = tmp;
 		}
 
-		int n = Random.NormalIntRange(3, 4);
-		for (int i = 0; i < n; i++){
-			Item reward = Generator.random(Random.oneOf(
-					Generator.Category.POTION,
-					Generator.Category.SCROLL
-			));
+		//预生成列表顺序即落位顺序：前 n 个是普通奖励，最后一个是从房间2中开启的隐藏奖励
+		ArrayList<Heap> heaps = level.createdHeaps(this);
+		for (int i = 0; i < heaps.size() - 1; i++){
+			Heap heap = heaps.get(i);
 			int pos;
 			do {
 				if (room1.square() >= 16){
@@ -116,20 +139,12 @@ public class CrystalChoiceRoom extends SpecialRoom {
 					pos = level.pointToCell(room1.random(0));
 				}
 			} while (level.heaps.get(pos) != null);
-			level.drop(reward, pos).setRoom(Heap.Room.Choice);
+			level.placeCreatedHeap( heap, pos );
 		}
 
-		Item hidden = Generator.random(Random.oneOf(
-				Generator.Category.WAND,
-				Generator.Category.RING,
-				Generator.Category.ARTIFACT
-		));
-		level.drop(hidden, level.pointToCell(room2.center())).setType(Heap.Type.CHEST).setRoom(Heap.Room.Choice);
-
-		level.addItemToSpawn( new CrystalKey( Dungeon.depth() ) );
+		level.placeCreatedHeap( heaps.get(heaps.size()-1), level.pointToCell(room2.center()) );
 
 		entrance().set( Door.Type.LOCKED );
-		level.addItemToSpawn( new IronKey( Dungeon.depth() ) );
 
 	}
 }

@@ -22,8 +22,10 @@
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Blacksmith;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
+import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
@@ -35,6 +37,8 @@ import com.shatteredpixel.shatteredpixeldungeon.tiles.CustomTilemap;
 import com.watabou.noosa.Tilemap;
 import com.watabou.utils.Point;
 import com.watabou.utils.Random;
+
+import java.util.ArrayList;
 
 public class BlacksmithRoom extends StandardRoom {
 	
@@ -48,6 +52,20 @@ public class BlacksmithRoom extends StandardRoom {
 		return Math.max(super.minHeight(), 6);
 	}
 	
+	@Override
+	public void createContents(Level level) {
+		for (int i=0; i < 2; i++) {
+			level.addHeapToCreate( level.createHeap(
+				Generator.random( Random.oneOf(
+					Generator.Category.ARMOR,
+					Generator.Category.WEAPON,
+					Generator.Category.MISSILE
+				) ), Heap.Type.HEAP, Heap.Room.NONE ) );
+		}
+
+		level.addMobToCreate( new Blacksmith() );
+	}
+
 	public void paint(Level level ) {
 
 		Painter.fill( level, this, Terrain.WALL );
@@ -60,20 +78,18 @@ public class BlacksmithRoom extends StandardRoom {
 
 		Painter.fill( level, this, 2, Terrain.EMPTY_SP );
 
-		for (int i=0; i < 2; i++) {
+		//从房间预生成表取用掉落堆与铁匠
+		ArrayList<Heap> smithHeaps = level.createdHeaps(this);
+		for (Heap heap : smithHeaps) {
 			int pos;
 			do {
 				pos = level.pointToCell(random());
 			} while (level.map[pos] != Terrain.EMPTY_SP);
-			level.drop(
-				Generator.random( Random.oneOf(
-					Generator.Category.ARMOR,
-					Generator.Category.WEAPON,
-					Generator.Category.MISSILE
-				) ), pos );
+			level.placeCreatedHeap( heap, pos );
 		}
 
-		Blacksmith npc = new Blacksmith();
+		ArrayList<Mob> mobs = level.createdMobs(this);
+		Blacksmith npc = mobs.isEmpty() ? new Blacksmith() : (Blacksmith) mobs.get(0);
 		do {
 			npc.pos = level.pointToCell(random( 2 ));
 		} while (level.heaps.get( npc.pos ) != null);

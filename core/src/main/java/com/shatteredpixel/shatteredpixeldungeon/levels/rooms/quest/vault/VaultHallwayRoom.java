@@ -25,6 +25,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault.VaultDM100;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault.VaultSkeleton;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
+import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -37,6 +38,16 @@ import com.watabou.utils.Random;
 import java.util.ArrayList;
 
 public class VaultHallwayRoom extends VaultLongRoom {
+
+	@Override
+	public void createContents( Level level ) {
+		Item i = level.findPrizeItem(EquipableItem.class);
+		if (i != null){
+			level.addHeapToCreate( level.createHeap( i, Heap.Type.HEAP, Heap.Room.NONE ) );
+		}
+
+		level.addMobToCreate( level.createMob() );
+	}
 
 	@Override
 	public void paint(Level level) {
@@ -78,32 +89,15 @@ public class VaultHallwayRoom extends VaultLongRoom {
 			lootPositions.add(level.pointToCell(c));
 		}
 
-		Item i = level.findPrizeItem(EquipableItem.class);
-		if (i != null){
-			level.drop(i, lootPositions.get(0));
+		//从房间预生成表取奖励堆（可选）与游荡怪
+		ArrayList<Heap> heaps = level.createdHeaps(this);
+		if (!heaps.isEmpty()){
+			level.placeCreatedHeap(heaps.get(0), lootPositions.get(0));
 		}
 
-		boolean nextToEntry = false;
-		for (Room r : connected.keySet()){
-			if (r.isEntrance()){
-				nextToEntry = true;
-			}
-		}
+		ArrayList<Mob> mobs = level.createdMobs(this);
+		Mob enemy = mobs.isEmpty() ? level.createMob() : mobs.get(0);
 
-		Mob enemy;
-		boolean valid;
-		ArrayList<Class<?extends Mob>> toReturn = new ArrayList<>();
-		do {
-			valid = true;
-			enemy = level.createMob();
-			//only T1 enemies next to entrance
-			if (nextToEntry && !(enemy instanceof VaultSkeleton || enemy instanceof VaultDM100)){
-				valid = false;
-			}
-			if (!valid){
-				toReturn.add(enemy.getClass());
-			}
-		} while (!valid);
 		if (wide()) {
 			enemy.setupStealthGameplayWanderPositions(
 					new int[]{level.pointToCell(new Point(left + 2, c.y)),
@@ -113,6 +107,9 @@ public class VaultHallwayRoom extends VaultLongRoom {
 					new int[]{level.pointToCell(new Point(c.x, top + 2)),
 							level.pointToCell(new Point(c.x, bottom - 2))}, Random.Int(2));
 		}
+		//入口相邻房间只放 T1 敌人（上游 v4.0.x 规则）
+		enemy = entryTierMob( level, enemy, false );
+
 		enemy.pos = level.pointToCell(c);
 		enemy.state = enemy.WANDERING;
 		level.mobs.add(enemy);
@@ -160,10 +157,6 @@ public class VaultHallwayRoom extends VaultLongRoom {
 					}
 				}
 			}
-		}
-
-		for (Class<?extends Mob> cls : toReturn){
-			((VaultLevel) level).returnMob(cls);
 		}
 	}
 

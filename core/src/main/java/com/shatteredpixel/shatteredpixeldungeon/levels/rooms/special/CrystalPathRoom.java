@@ -54,6 +54,127 @@ public class CrystalPathRoom extends SpecialRoom {
     public int minHeight() { return 7; }
 
     boolean old = ( Random.Int(2)==0 );
+
+    private boolean prize1Pedestal;
+    private boolean prize2Pedestal;
+
+    @Override
+    public void createContents( Level level ) {
+        if (old) createContentsA(level);
+        else createContentsB(level);
+    }
+
+    private void createContentsA( Level level ) {
+        for (int i = 0; i < 4; i++){
+            Item item;
+            switch (i){
+                case 0: default:
+                    item = new Gold().random();
+                    break;
+                case 1:
+                    item = Generator.randomUsingDefaults(Generator.Category.POTION);
+                    break;
+                case 2:
+                    item = Generator.randomUsingDefaults(Generator.Category.SCROLL);
+                    break;
+                case 3:
+                    int roll = Random.Int(3);
+                    if (roll == 0) {
+                        item = new StoneOfEnchantment();
+                    } else if (roll == 1) {
+                        //异晶簇饰品：概率将经验药水升级为神启药水（实现见 ExoticCrystals）
+                        item = Random.Float() < ExoticCrystals.consumableExoticChance()
+                                ? new PotionOfDivineInspiration() : new PotionOfExperience();
+                        //水晶路奖励位：经验药水（含异变）实例级线索，看见即激活
+                        AutoIdentify.tagSingle(item, Dungeon.floorCode(level.levelDepth, level.branch), IdentifyKnowledge.Origin.ROOM, "水晶路奖励位固定提供的经验药水。");
+                    } else {
+                        //异晶簇饰品：概率将蜕变卷轴升级为超维卷轴（实现见 ExoticCrystals）
+                        item = Random.Float() < ExoticCrystals.consumableExoticChance()
+                                ? new ScrollOfMetamorphosis() : new ScrollOfTransmutation();
+                        //水晶路奖励位：蜕变卷轴（含异变）实例级线索，看见即激活
+                        AutoIdentify.tagSingle(item, Dungeon.floorCode(level.levelDepth, level.branch), IdentifyKnowledge.Origin.ROOM, "水晶路奖励位固定提供的蜕变卷轴。");
+                    }
+                    break;
+            }
+            Heap heap = level.createHeap( item, Heap.Type.HEAP, Heap.Room.Path );
+            level.addHeapToCreate( heap );
+        }
+
+        level.addItemToSpawn( new CrystalKey( Dungeon.depth() ) );
+        level.addItemToSpawn( new CrystalKey( Dungeon.depth() ) );
+        level.addItemToSpawn( new CrystalKey( Dungeon.depth() ) );
+        level.addItemToSpawn( new IronKey( Dungeon.depth() ) );
+    }
+
+    private void createContentsB( Level level ) {
+        ArrayList<Item> potions = new ArrayList<>();
+        ArrayList<Item> scrolls = new ArrayList<>();
+
+        potions.add(Generator.randomUsingDefaults(Generator.Category.POTION));
+        potions.add(Generator.randomUsingDefaults(Generator.Category.POTION));
+        potions.add(Generator.randomUsingDefaults(Generator.Category.POTION));
+        potions.add(Generator.randomUsingDefaults(Generator.Category.POTION));
+
+        scrolls.add(Generator.randomUsingDefaults(Generator.Category.SCROLL));
+        scrolls.add(Generator.randomUsingDefaults(Generator.Category.SCROLL));
+        scrolls.add(Generator.randomUsingDefaults(Generator.Category.SCROLL));
+        scrolls.add(Generator.randomUsingDefaults(Generator.Category.SCROLL));
+        //异晶簇饰品：概率将保底奖励升级为稀有版本（实现见 ExoticCrystals）
+        Potion p = Random.Float() < ExoticCrystals.consumableExoticChance()
+                ? new PotionOfDivineInspiration() : new PotionOfExperience();
+        Scroll s = Random.Float() < ExoticCrystals.consumableExoticChance()
+                ? new ScrollOfMetamorphosis() : new ScrollOfTransmutation();
+        boolean isEXP = Random.Int(2) == 0;
+        //保底奖励是否真正放入本层（未放置的实例不登记线索）
+        boolean pPlaced = false;
+        boolean sPlaced = false;
+        if(p.isKnown() && s.isKnown()){
+            potions.set(2, p);
+            pPlaced = true;
+            scrolls.set(2, s);
+            sPlaced = true;
+        }
+        else {
+            if ( isEXP ) {
+                if (s.isKnown() && !(scrolls.get(2) instanceof ScrollOfTransmutation))
+                    scrolls.remove(2);
+                potions.set(2, p);
+                pPlaced = true;
+            } else {
+                if (p.isKnown() && !(potions.get(2) instanceof PotionOfExperience))
+                    potions.remove(2);
+                scrolls.set(2, s);
+                sPlaced = true;
+            }
+        }
+        if ((p.isKnown() && s.isKnown()) || (!p.isKnown() && !s.isKnown())) {
+            prize1Pedestal = true;
+            prize2Pedestal = true;
+        }else {
+            if(isEXP){
+                AutoIdentify.tagSingle(p, Dungeon.floorCode(level.levelDepth, level.branch), IdentifyKnowledge.Origin.ROOM, "三档奖励位固定提供的经验药水。");
+                prize1Pedestal = true;
+                prize2Pedestal = false;
+            }else {
+                AutoIdentify.tagSingle(s, Dungeon.floorCode(level.levelDepth, level.branch), IdentifyKnowledge.Origin.ROOM, "三档奖励位固定提供的嬗变磁盘。");
+                prize1Pedestal = false;
+                prize2Pedestal = true;
+            }
+        }
+
+        for (int i = 0; i < 3; i++){
+            Heap heap = level.createHeap( potions.remove(0), Heap.Type.HEAP, Heap.Room.PathNew );
+            level.addHeapToCreate( heap );
+        }
+        for (int i = 0; i < 3; i++){
+            Heap heap = level.createHeap( scrolls.remove(0), Heap.Type.HEAP, Heap.Room.PathNew );
+            level.addHeapToCreate( heap );
+        }
+
+        level.addItemToSpawn(new CrystalKey(Dungeon.depth()));
+        level.addItemToSpawn(new CrystalKey(Dungeon.depth()));
+        level.addItemToSpawn(new CrystalKey(Dungeon.depth()));
+    }
     //此处的命名规则为，A是旧的三水晶房，B是六选三
     @Override
     public void paint(Level level){
@@ -141,39 +262,10 @@ public class CrystalPathRoom extends SpecialRoom {
             rooms[i].set(rooms[i].shrink(2));
         }
 
+        ArrayList<Heap> heaps = level.createdHeaps(this);
         for (int i = 0; i < 4; i++){
             int pos = level.pointToCell(rooms[idx].center());
-            Item item;
-            switch (i){
-                case 0: default:
-                    item = new Gold().random();
-                    break;
-                case 1:
-                    item = Generator.randomUsingDefaults(Generator.Category.POTION);
-                    break;
-                case 2:
-                    item = Generator.randomUsingDefaults(Generator.Category.SCROLL);
-                    break;
-                case 3:
-                    int roll = Random.Int(3);
-                    if (roll == 0) {
-                        item = new StoneOfEnchantment();
-                    } else if (roll == 1) {
-                        //异晶簇饰品：概率将经验药水升级为神启药水（实现见 ExoticCrystals）
-                        item = Random.Float() < ExoticCrystals.consumableExoticChance()
-                                ? new PotionOfDivineInspiration() : new PotionOfExperience();
-                        //水晶路奖励位：经验药水（含异变）实例级线索，看见即激活
-                        AutoIdentify.tagSingle(item, Dungeon.floorCode(level.levelDepth, level.branch), IdentifyKnowledge.Origin.ROOM, "水晶路奖励位固定提供的经验药水。");
-                    } else {
-                        //异晶簇饰品：概率将蜕变卷轴升级为超维卷轴（实现见 ExoticCrystals）
-                        item = Random.Float() < ExoticCrystals.consumableExoticChance()
-                                ? new ScrollOfMetamorphosis() : new ScrollOfTransmutation();
-                        //水晶路奖励位：蜕变卷轴（含异变）实例级线索，看见即激活
-                        AutoIdentify.tagSingle(item, Dungeon.floorCode(level.levelDepth, level.branch), IdentifyKnowledge.Origin.ROOM, "水晶路奖励位固定提供的蜕变卷轴。");
-                    }
-                    break;
-            }
-            level.drop(item, pos).setRoom(Heap.Room.Path);
+            level.placeCreatedHeap( heaps.get(i), pos );
             if (clockwise){
                 idx++;
                 if (idx > 3) idx = 0;
@@ -183,12 +275,7 @@ public class CrystalPathRoom extends SpecialRoom {
             }
         }
 
-        level.addItemToSpawn( new CrystalKey( Dungeon.depth() ) );
-        level.addItemToSpawn( new CrystalKey( Dungeon.depth() ) );
-        level.addItemToSpawn( new CrystalKey( Dungeon.depth() ) );
-
         entrance().set( Door.Type.LOCKED );
-        level.addItemToSpawn( new IronKey( Dungeon.depth() ) );
 
     }
     private void paintB(Level level) {
@@ -282,71 +369,19 @@ public class CrystalPathRoom extends SpecialRoom {
         for(EmptyRoom room : rooms) {
             Painter.fill(level, room, 14);
         }
-        ArrayList<Item> potions = new ArrayList<>();
-        ArrayList<Item> scrolls = new ArrayList<>();
+        if (prize1Pedestal) Painter.set(level, prize1, Terrain.PEDESTAL);
+        else                Painter.set(level, prize1, Terrain.EMBERS);
+        if (prize2Pedestal) Painter.set(level, prize2, Terrain.PEDESTAL);
+        else                Painter.set(level, prize2, Terrain.EMBERS);
 
-        potions.add(Generator.randomUsingDefaults(Generator.Category.POTION));
-        potions.add(Generator.randomUsingDefaults(Generator.Category.POTION));
-        potions.add(Generator.randomUsingDefaults(Generator.Category.POTION));
-        potions.add(Generator.randomUsingDefaults(Generator.Category.POTION));
+        ArrayList<Heap> heaps = level.createdHeaps(this);
+        level.placeCreatedHeap( heaps.get(0), level.pointToCell(rooms[0].center()) );
+        level.placeCreatedHeap( heaps.get(1), level.pointToCell(rooms[2].center()) );
+        level.placeCreatedHeap( heaps.get(2), prize1 );
 
-        scrolls.add(Generator.randomUsingDefaults(Generator.Category.SCROLL));
-        scrolls.add(Generator.randomUsingDefaults(Generator.Category.SCROLL));
-        scrolls.add(Generator.randomUsingDefaults(Generator.Category.SCROLL));
-        scrolls.add(Generator.randomUsingDefaults(Generator.Category.SCROLL));
-        //异晶簇饰品：概率将保底奖励升级为稀有版本（实现见 ExoticCrystals）
-        Potion p = Random.Float() < ExoticCrystals.consumableExoticChance()
-                ? new PotionOfDivineInspiration() : new PotionOfExperience();
-        Scroll s = Random.Float() < ExoticCrystals.consumableExoticChance()
-                ? new ScrollOfMetamorphosis() : new ScrollOfTransmutation();
-        boolean isEXP = Random.Int(2) == 0;
-        //保底奖励是否真正放入本层（未放置的实例不登记线索）
-        boolean pPlaced = false;
-        boolean sPlaced = false;
-        if(p.isKnown() && s.isKnown()){
-            potions.set(2, p);
-            pPlaced = true;
-            scrolls.set(2, s);
-            sPlaced = true;
-        }
-        else {
-            if ( isEXP ) {
-                if (s.isKnown() && !(scrolls.get(2) instanceof ScrollOfTransmutation))
-                    scrolls.remove(2);
-                potions.set(2, p);
-                pPlaced = true;
-            } else {
-                if (p.isKnown() && !(potions.get(2) instanceof PotionOfExperience))
-                    potions.remove(2);
-                scrolls.set(2, s);
-                sPlaced = true;
-            }
-        }
-        if ((p.isKnown() && s.isKnown()) || (!p.isKnown() && !s.isKnown())) {
-            Painter.set(level, prize1, Terrain.PEDESTAL);
-            Painter.set(level, prize2, Terrain.PEDESTAL);
-        }else {
-            if(isEXP){
-            AutoIdentify.tagSingle(p, Dungeon.floorCode(level.levelDepth, level.branch), IdentifyKnowledge.Origin.ROOM, "三档奖励位固定提供的经验药水。");
-                Painter.set(level, prize1, Terrain.PEDESTAL);
-                Painter.set(level, prize2, Terrain.EMBERS);
-            }else {
-                AutoIdentify.tagSingle(s, Dungeon.floorCode(level.levelDepth, level.branch), IdentifyKnowledge.Origin.ROOM, "三档奖励位固定提供的嬗变磁盘。");
-                Painter.set(level, prize1, Terrain.EMBERS);
-                Painter.set(level, prize2, Terrain.PEDESTAL);
-            }
-        }
-        
-        level.drop(potions.remove(0), level.pointToCell(rooms[0].center())).setRoom(Heap.Room.PathNew);
-        level.drop(potions.remove(0), level.pointToCell(rooms[2].center())).setRoom(Heap.Room.PathNew);
-        level.drop(potions.remove(0), prize1).setRoom(Heap.Room.PathNew);
-        
-        level.drop(scrolls.remove(0), level.pointToCell(rooms[1].center())).setRoom(Heap.Room.PathNew);
-        level.drop(scrolls.remove(0), level.pointToCell(rooms[3].center())).setRoom(Heap.Room.PathNew);
-        level.drop(scrolls.remove(0), prize2).setRoom(Heap.Room.PathNew);
-        level.addItemToSpawn(new CrystalKey(Dungeon.depth()));
-        level.addItemToSpawn(new CrystalKey(Dungeon.depth()));
-        level.addItemToSpawn(new CrystalKey(Dungeon.depth()));
+        level.placeCreatedHeap( heaps.get(3), level.pointToCell(rooms[1].center()) );
+        level.placeCreatedHeap( heaps.get(4), level.pointToCell(rooms[3].center()) );
+        level.placeCreatedHeap( heaps.get(5), prize2 );
         this.entrance().set(Door.Type.UNLOCKED);
     }
     @Override

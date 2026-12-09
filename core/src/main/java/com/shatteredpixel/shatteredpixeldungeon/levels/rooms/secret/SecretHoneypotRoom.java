@@ -23,6 +23,8 @@ package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Bee;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Honeypot;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
@@ -31,7 +33,23 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.watabou.utils.Point;
 
+import java.util.ArrayList;
+
 public class SecretHoneypotRoom extends SecretRoom {
+
+	@Override
+	public void createContents(Level level) {
+		//预生成表顺序：破罐(0)、蜂蜜(1)、炸弹(2)
+		level.addHeapToCreate(level.createHeap(new Honeypot.ShatteredPot(), Heap.Type.HEAP, Heap.Room.NONE));
+
+		Bee bee = new Bee();
+		bee.spawn( Dungeon.depth() );
+		bee.HP = bee.HT;
+		level.addMobToCreate(bee);
+
+		level.addHeapToCreate(level.createHeap(new Honeypot(), Heap.Type.HEAP, Heap.Room.NONE));
+		level.addHeapToCreate(level.createHeap(new Bomb().random(), Heap.Type.HEAP, Heap.Room.NONE));
+	}
 	
 	@Override
 	public void paint(Level level) {
@@ -43,30 +61,32 @@ public class SecretHoneypotRoom extends SecretRoom {
 		brokenPotPos.x = (brokenPotPos.x + entrance().x) / 2;
 		brokenPotPos.y = (brokenPotPos.y + entrance().y) / 2;
 		
-		Honeypot.ShatteredPot pot = new Honeypot.ShatteredPot();
-		level.drop(pot, level.pointToCell(brokenPotPos));
-		
-		Bee bee = new Bee();
-		bee.spawn( Dungeon.depth() );
-		bee.HP = bee.HT;
-		bee.pos = level.pointToCell(brokenPotPos);
+		int potPos = level.pointToCell(brokenPotPos);
+
+		//从房间预生成表取用：0 号是破罐，其余是物品堆
+		ArrayList<Heap> heaps = level.createdHeaps(this);
+		level.placeCreatedHeap(heaps.get(0), potPos);
+
+		ArrayList<Mob> mobs = level.createdMobs(this);
+		Bee bee = mobs.isEmpty() ? new Bee() : (Bee) mobs.get(0);
+		bee.pos = potPos;
 		level.mobs.add( bee );
-		
-		bee.setPotInfo(level.pointToCell(brokenPotPos), null);
-		
-		placeItem(new Honeypot(), level);
-		
-		placeItem( new Bomb().random(), level);
+
+		bee.setPotInfo(potPos, null);
+
+		for (int i = 1; i < heaps.size(); i++) {
+			placeHeap(heaps.get(i), level);
+		}
 
 		entrance().setHidden();
 	}
 	
-	private void placeItem(Item item, Level level){
+	private void placeHeap(Heap heap, Level level){
 		int itemPos;
 		do {
 			itemPos = level.pointToCell(random());
 		} while (level.heaps.get(itemPos) != null);
-		
-		level.drop(item, itemPos);
+
+		level.placeCreatedHeap(heap, itemPos);
 	}
 }

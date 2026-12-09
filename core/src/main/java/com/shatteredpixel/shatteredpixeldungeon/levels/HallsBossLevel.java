@@ -167,16 +167,16 @@ public class HallsBossLevel extends Level {
 	}
 
 	@Override
-	protected void createMobs() {
-	}
-
-	@Override
 	public Actor addRespawner() {
 		return null;
 	}
 
 	@Override
-	protected void createItems() {
+	protected void createMobs() {}
+	@Override
+	protected void createItems() {}
+	@Override
+	protected void placeItems() {
 		Item item = Bones.get();
 		if (item != null) {
 			int pos;

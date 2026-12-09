@@ -25,6 +25,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.CrystalMimic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -44,6 +45,37 @@ import java.util.Arrays;
 
 public class CrystalVaultRoom extends SpecialRoom {
 
+	@Override
+	public void createContents( Level level ) {
+		prizeClasses.clear();
+		prizeClasses.addAll(Arrays.asList(Generator.Category.WAND,
+				Generator.Category.RING,
+				Generator.Category.ARTIFACT));
+		Random.shuffle(prizeClasses);
+
+		Item i1 = prize();
+		Item i2 = prize();
+
+		if(i1 instanceof Ring && i2 instanceof Ring)
+			i2 = prize();
+		//强制双水晶箱不同时生成两个瞄准镜
+
+		level.addHeapToCreate( level.createHeap( i1, Heap.Type.CRYSTAL_CHEST, Heap.Room.NONE ) );
+
+		//老鼠头骨/拟态怪之牙饰品：增加水晶宝箱怪生成概率（实现见 RatSkull / MimicTooth）
+		float altChance = 1/10f * RatSkull.exoticChanceMultiplier();
+		if (altChance > 0.1f) altChance = (altChance+0.1f)/2f; //rat skull is 1/2 as effective here
+		altChance *= MimicTooth.mimicChanceMultiplier(); //mimic tooth has full effectiveness
+		if (Random.Float() < altChance){
+			level.addMobToCreate( Mimic.spawnAt(-1, i2, CrystalMimic.class) );
+		} else {
+			level.addHeapToCreate( level.createHeap( i2, Heap.Type.CRYSTAL_CHEST, Heap.Room.NONE ) );
+		}
+
+		level.addItemToSpawn( new CrystalKey( Dungeon.depth() ) );
+		level.addItemToSpawn( new IronKey( Dungeon.depth() ) );
+	}
+
 	//fixed size to improve presentation and provide space for crystal mimics
 	@Override
 	public int minHeight() { return 7; }
@@ -58,15 +90,6 @@ public class CrystalVaultRoom extends SpecialRoom {
 		Painter.fill( level, this, 2, Terrain.EMPTY );
 		
 		int c = level.pointToCell(center());
-		Random.shuffle(prizeClasses);
-		
-		Item i1, i2;
-		i1 = prize();
-		i2 = prize();
-
-        if(i1 instanceof Ring && i2 instanceof Ring)
-            i2 = prize();
-        //强制双水晶箱不同时生成两个瞄准镜
 
 		int i1Pos, i2Pos;
 		int doorPos = level.pointToCell(entrance());
@@ -76,23 +99,21 @@ public class CrystalVaultRoom extends SpecialRoom {
 			i2Pos = c + PathFinder.CIRCLE8()[(neighbourIdx+4)%8];
 		} while (level.adjacent(i1Pos, doorPos) || level.adjacent(i2Pos, doorPos));
 
-		level.drop( i1, i1Pos ).type = Heap.Type.CRYSTAL_CHEST;
-		//老鼠头骨/拟态怪之牙饰品：增加水晶宝箱怪生成概率（实现见 RatSkull / MimicTooth）
-		float altChance = 1/10f * RatSkull.exoticChanceMultiplier();
-		if (altChance > 0.1f) altChance = (altChance+0.1f)/2f; //rat skull is 1/2 as effective here
-		altChance *= MimicTooth.mimicChanceMultiplier(); //mimic tooth has full effectiveness
-		if (Random.Float() < altChance){
-			level.mobs.add(Mimic.spawnAt(i2Pos, i2, CrystalMimic.class));
+		ArrayList<Heap> heaps = level.createdHeaps(this);
+		ArrayList<Mob> mobs = level.createdMobs(this);
+
+		level.placeCreatedHeap( heaps.get(0), i1Pos );
+		if (!mobs.isEmpty()){
+			Mob mimic = mobs.get(0);
+			mimic.pos = i2Pos;
+			level.mobs.add( mimic );
 		} else {
-			level.drop(i2, i2Pos).type = Heap.Type.CRYSTAL_CHEST;
+			level.placeCreatedHeap( heaps.get(1), i2Pos );
 		}
 		Painter.set(level, i1Pos, Terrain.PEDESTAL);
 		Painter.set(level, i2Pos, Terrain.PEDESTAL);
-
-		level.addItemToSpawn( new CrystalKey( Dungeon.depth() ) );
 		
 		entrance().set( Door.Type.LOCKED );
-		level.addItemToSpawn( new IronKey( Dungeon.depth() ) );
 	}
 	
 	private Item prize() {

@@ -25,6 +25,7 @@ import com.shatteredpixel.shatteredpixeldungeon.GirlsFrontlinePixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.ImpShopkeeper;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Shopkeeper;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
@@ -37,6 +38,9 @@ import com.watabou.utils.Point;
 public class ImpShopRoom extends ShopRoom {
 
 	private boolean impSpawned = false;
+
+	//预生成的店主，build 之前完成实例创建
+	private Mob shopkeeper;
 
 	//force a certain size here to guarantee enough room for 48 items, and the same center space
 	@Override
@@ -55,6 +59,36 @@ public class ImpShopRoom extends ShopRoom {
 	}
 
 	@Override
+	public void createContents(Level level) {
+		shopkeeper = null;
+		if (!Imp.Quest.cur().earnedShop()) {
+			return;
+		}
+		super.createContents(level);
+		replaceShopkeeperForImp(level);
+	}
+
+	//查种模式：无论是否已解锁，都强制预生成商品，保证查种结果完整
+	public void createContentsForSearch(Level level) {
+		shopkeeper = null;
+		super.createContents(level);
+		replaceShopkeeperForImp(level);
+	}
+
+	private void replaceShopkeeperForImp(Level level) {
+		//用 ImpShopkeeper 替换 ShopRoom 预生成的基础店主
+		for (int i = level.mobsCreating.size() - 1; i >= 0; i--) {
+			Mob mob = level.mobsCreating.get(i);
+			if (mob.getClass() == Shopkeeper.class) {
+				level.mobsCreating.remove(i);
+				break;
+			}
+		}
+		shopkeeper = new ImpShopkeeper();
+		level.addMobToCreate(shopkeeper);
+	}
+
+	@Override
 	public void paint(Level level) {
 		Painter.fill( level, this, Terrain.WALL );
 		Painter.fill( level, this, 1, Terrain.EMPTY_SP );
@@ -65,16 +99,30 @@ public class ImpShopRoom extends ShopRoom {
 		}
 
 		if (Imp.Quest.cur().earnedShop()){
-			spawnShop(level);
+			impSpawned = true;
+			placeCreatedShopkeeper(level);
+			placeItems(level);
 		} else {
 			impSpawned = false;
 		}
 
 	}
 
-	@Override
-	protected void placeShopkeeper(Level level) {
+	//绘制阶段只落位预生成的店主，不再创建实例
+	private void placeCreatedShopkeeper(Level level) {
+		Mob keeper = shopkeeper;
+		if (keeper == null) {
+			return;
+		}
+		keeper.pos = shopkeeperPos(level);
+		if (GirlsFrontlinePixelDungeon.scene() instanceof GameScene) {
+			GameScene.add(keeper);
+		} else {
+			level.mobs.add(keeper);
+		}
+	}
 
+	private int shopkeeperPos(Level level) {
 		int pos = level.pointToCell(center());
 
 		for (Point p : getPoints()){
@@ -84,14 +132,16 @@ public class ImpShopRoom extends ShopRoom {
 			}
 		}
 
-		Mob shopkeeper = new ImpShopkeeper();
-		shopkeeper.pos = pos;
-		if (GirlsFrontlinePixelDungeon.scene() instanceof GameScene) {
-			GameScene.add(shopkeeper);
-		} else {
-			level.mobs.add(shopkeeper);
-		}
+		return pos;
+	}
 
+	@Override
+	protected void placeShopkeeper(Level level) {
+		if (shopkeeper == null) {
+			shopkeeper = new ImpShopkeeper();
+			level.addMobToCreate(shopkeeper);
+		}
+		placeCreatedShopkeeper(level);
 	}
 
 	//fix for connections not being bundled normally

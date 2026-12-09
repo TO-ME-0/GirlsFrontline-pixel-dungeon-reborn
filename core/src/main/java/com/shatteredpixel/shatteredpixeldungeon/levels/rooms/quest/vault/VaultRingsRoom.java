@@ -38,6 +38,22 @@ import java.util.ArrayList;
 public class VaultRingsRoom extends VaultRoom {
 
 	@Override
+	public void createContents( Level level ) {
+		ArrayList<Class<?extends Mob>> toReturn = new ArrayList<>();
+		Mob enemy;
+		do {
+			enemy = level.createMob();
+			if (Char.hasProp(enemy, Char.Property.LARGE)){
+				toReturn.add(enemy.getClass());
+			}
+		} while (Char.hasProp(enemy, Char.Property.LARGE));
+		for (Class<?extends Mob> cls : toReturn){
+			((VaultLevel) level).returnMob(cls);
+		}
+		level.addMobToCreate( enemy );
+	}
+
+	@Override
 	public void paint(Level level) {
 		Painter.fill( level, this, Terrain.WALL );
 		Painter.fill( level, this, 1 , Terrain.EMPTY );
@@ -51,31 +67,12 @@ public class VaultRingsRoom extends VaultRoom {
 			door.set( Door.Type.REGULAR );
 		}
 
-		boolean nextToEntry = false;
-		for (Room r : connected.keySet()){
-			if (r.isEntrance()){
-				nextToEntry = true;
-			}
-		}
+		//从房间预生成表取游荡怪
+		ArrayList<Mob> mobs = level.createdMobs(this);
+		Mob enemy = mobs.get(0);
+		//入口相邻房间只放 T1 敌人（上游 v4.0.x 规则），且本房间没有大怪站位
+		enemy = entryTierMob( level, enemy, true );
 
-		Mob enemy;
-		boolean valid;
-		ArrayList<Class<?extends Mob>> toReturn = new ArrayList<>();
-		do {
-			valid = true;
-			enemy = level.createMob();
-			//no space for large enemies
-			if (Char.hasProp(enemy, Char.Property.LARGE)){
-				valid = false;
-			}
-			//only T1 enemies next to entrance
-			if (nextToEntry && !(enemy instanceof VaultSkeleton || enemy instanceof VaultDM100)){
-				valid = false;
-			}
-			if (!valid){
-				toReturn.add(enemy.getClass());
-			}
-		} while (!valid);
 		do {
 			enemy.pos = level.pointToCell(random(1));
 		} while (level.map[enemy.pos] == Terrain.WALL);
@@ -101,10 +98,6 @@ public class VaultRingsRoom extends VaultRoom {
 			wanderPositions[j] = tmp;
 		}
 		enemy.setupStealthGameplayWanderPositions(wanderPositions, 0);
-
-		for (Class<?extends Mob> cls : toReturn){
-			((VaultLevel) level).returnMob(cls);
-		}
 
 	}
 

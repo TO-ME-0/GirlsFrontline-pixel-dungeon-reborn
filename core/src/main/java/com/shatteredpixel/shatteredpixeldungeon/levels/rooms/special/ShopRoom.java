@@ -21,10 +21,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special;
 
-import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Shopkeeper;
@@ -48,7 +46,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.bags.PotionBandolier;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.ScrollHolder;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.VelvetPouch;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
-import com.shatteredpixel.shatteredpixeldungeon.items.fairyitems.FairyItems;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.SaltyZongzi;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.SmallRation;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.SugarZongzi;
@@ -66,6 +63,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWea
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.TippedDart;
 import com.shatteredpixel.shatteredpixeldungeon.journal.IdentifyKnowledge;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
+import com.shatteredpixel.shatteredpixeldungeon.levels.RegularLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.watabou.utils.Point;
@@ -81,6 +79,9 @@ public class ShopRoom extends SpecialRoom {
 
 	//固定补给商品实例：generateItems 时记录，placeItems 落地时补登记实例级线索
 	private final ArrayList<Item> fixedStock = new ArrayList<>();
+
+	//非 RegularLevel 路径（城市 boss 的商店）没有房间预生成表，就地保留一份货架缓存
+	private ArrayList<Heap> pendingHeaps;
 
 	private void addFixedStock( ArrayList<Item> items, Item item ) {
 		fixedStock.add( item );
@@ -102,6 +103,23 @@ public class ShopRoom extends SpecialRoom {
 		return itemsToSpawn.size();
 	}
 	
+	@Override
+	public void createContents( Level level ) {
+		if (itemsToSpawn == null) itemsToSpawn = generateItems();
+
+		//RegularLevel 由房间预生成表统一记录；其他层级（城市 boss）保留本地缓存供落位使用
+		boolean roomTable = level instanceof RegularLevel;
+		pendingHeaps = roomTable ? null : new ArrayList<Heap>();
+
+		for (Item item : itemsToSpawn) {
+			Heap heap = level.createHeap(item, Heap.Type.FOR_SALE, Heap.Room.NONE);
+			if (!roomTable) pendingHeaps.add(heap);
+			level.addHeapToCreate(heap);
+		}
+
+		level.addMobToCreate( new Shopkeeper() );
+	}
+
 	public void paint( Level level ) {
 		
 		Painter.fill( level, this, Terrain.WALL );
@@ -121,7 +139,15 @@ public class ShopRoom extends SpecialRoom {
 
 		int pos = level.pointToCell(center());
 
-		Mob shopkeeper = new Shopkeeper();
+		//从房间预生成表取店主；非 RegularLevel 路径（如城市 boss 商店）没有表时兜底创建
+		ArrayList<Mob> mobs = level.createdMobs(this);
+		Mob shopkeeper;
+		if (mobs.isEmpty()) {
+			shopkeeper = new Shopkeeper();
+			level.addMobToCreate(shopkeeper);
+		} else {
+			shopkeeper = mobs.get(0);
+		}
 		shopkeeper.pos = pos;
 		level.mobs.add( shopkeeper );
 
@@ -137,6 +163,19 @@ public class ShopRoom extends SpecialRoom {
 
 		if (itemsToSpawn == null)
 			itemsToSpawn = generateItems();
+		//从房间预生成表取货架；非 RegularLevel 路径改用本地缓存或就地生成
+		ArrayList<Heap> shopHeaps = level.createdHeaps(this);
+		if (shopHeaps.isEmpty() && pendingHeaps != null){
+			shopHeaps = pendingHeaps;
+		}
+		if (shopHeaps.isEmpty()){
+			shopHeaps = new ArrayList<>();
+			for (Item item : itemsToSpawn) {
+				Heap heap = level.createHeap(item, Heap.Type.FOR_SALE, Heap.Room.NONE);
+				shopHeaps.add(heap);
+				level.addHeapToCreate(heap);
+			}
+		}
 
 		Point itemPlacement = new Point(entrance());
 		if (itemPlacement.y == top)
@@ -148,7 +187,8 @@ public class ShopRoom extends SpecialRoom {
 		else
 			itemPlacement.x--;
 
-		for (Item item : itemsToSpawn) {
+		for (int idx = 0; idx < shopHeaps.size(); idx++) {
+			Heap heap = shopHeaps.get(idx);
 
 			if (itemPlacement.x == left+1 && itemPlacement.y != top+1)
 				itemPlacement.y--;
@@ -167,33 +207,80 @@ public class ShopRoom extends SpecialRoom {
 				} while (level.heaps.get( cell ) != null || level.findMob( cell ) != null);
 			}
 
-			level.drop( item, cell ).type = Heap.Type.FOR_SALE;
-			if (fixedStock.contains(item)) {
+			level.placeCreatedHeap( heap, cell );
+			if (idx < itemsToSpawn.size() && fixedStock.contains( itemsToSpawn.get(idx) )) {
 				//商店固定库存：实例级线索，看见货架即激活
-				AutoIdentify.tagSingle(item, Dungeon.floorCode(level.levelDepth, level.branch), IdentifyKnowledge.Origin.SHOP, "商店固定补给的商品。");
+				AutoIdentify.tagSingle( itemsToSpawn.get(idx), Dungeon.floorCode(level.levelDepth, level.branch), IdentifyKnowledge.Origin.SHOP, "商店固定补给的商品。" );
 			}
 		}
 
 	}
-    public void placeItems( Level level, int center, ArrayList<Integer> list ){
+
+	public void placeItems(Level level, int center, int path ){
 
         if (itemsToSpawn == null){
             itemsToSpawn = generateItems();
         }
-        for (Item i:itemsToSpawn){
-            for (int j :list){
-                if (level.heaps.get( j ) != null || level.findMob( j ) != null){
-                    continue;
-                }
-                level.drop(i,j).type = Heap.Type.FOR_SALE;
-                if (fixedStock.contains(i)) {
-                    //商店固定库存：实例级线索，看见货架即激活
-                    AutoIdentify.tagSingle(i, Dungeon.floorCode(level.levelDepth, level.branch), IdentifyKnowledge.Origin.SHOP, "商店固定补给的商品。");
-                }
-                break;
+        //从房间预生成表取货架；非 RegularLevel 路径改用本地缓存或就地生成
+        ArrayList<Heap> shopHeaps = level.createdHeaps(this);
+        if (shopHeaps.isEmpty() && pendingHeaps != null){
+            shopHeaps = pendingHeaps;
+        }
+        if (shopHeaps.isEmpty()){
+            shopHeaps = new ArrayList<>();
+            for (Item item : itemsToSpawn) {
+                Heap heap = level.createHeap(item, Heap.Type.FOR_SALE, Heap.Room.NONE);
+                shopHeaps.add(heap);
+                level.addHeapToCreate(heap);
             }
         }
 
+        //从中心左侧 path 格出发，顺时针螺旋铺货
+        Point p = level.cellToPoint(center);
+        p.x -= path;
+
+        int[] dx = {0, 1, 0, -1};
+        int[] dy = {-1, 0, 1, 0};
+        int dir = 0;
+        int blocked = 0;
+        int placed = 0;
+
+        if (canPlaceItem(level, p)) {
+            placeHeap(level, shopHeaps.get(placed++), p);
+        }
+        while (placed < shopHeaps.size() && blocked < 4) {
+            Point next = new Point(p.x + dx[dir], p.y + dy[dir]);
+            if (canPlaceItem(level, next)) {
+                p = next;
+                placeHeap(level, shopHeaps.get(placed++), p);
+                blocked = 0;
+            } else {
+                //前进一步不可放置：退回原位并换方向
+                dir = (dir + 1) % 4;
+                blocked++;
+            }
+        }
+
+    }
+
+    //该地格能否铺货：不能是墙/门等实心地格，且不能已有堆或怪物
+    private boolean canPlaceItem(Level level, Point p){
+        if (p.x < 0 || p.y < 0 || p.x >= level.width() || p.y >= level.height()){
+            return false;
+        }
+        int cell = level.pointToCell(p);
+        if ((Terrain.flags[level.map[cell]] & Terrain.SOLID) != 0){
+            return false;
+        }
+        return level.heaps.get(cell) == null && level.findMob(cell) == null;
+    }
+
+    private void placeHeap(Level level, Heap heap, Point p){
+        level.placeCreatedHeap(heap, level.pointToCell(p));
+        if (fixedStock.contains(heap.peek())) {
+            //商店固定库存：实例级线索，看见货架即激活
+            AutoIdentify.tagSingle(heap.peek(), Dungeon.floorCode(level.levelDepth, level.branch), IdentifyKnowledge.Origin.SHOP, "商店固定补给的商品。" );
+        }
     }
 	
 	protected ArrayList<Item> generateItems() {

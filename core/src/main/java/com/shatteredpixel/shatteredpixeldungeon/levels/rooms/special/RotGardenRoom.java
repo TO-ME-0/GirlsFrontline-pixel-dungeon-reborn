@@ -39,6 +39,17 @@ import java.util.Arrays;
 public class RotGardenRoom extends SpecialRoom {
 
 	@Override
+	public void createContents( Level level ) {
+		level.addMobToCreate( new RotHeart() );
+
+		for (int i = 0; i < 6; i++){
+			level.addMobToCreate( new RotLasher() );
+		}
+
+		level.addItemToSpawn(new IronKey(Dungeon.depth()));
+	}
+
+	@Override
 	public int minWidth() { return 10; }
 
 	@Override
@@ -48,7 +59,6 @@ public class RotGardenRoom extends SpecialRoom {
 
 		Door entrance = entrance();
 		entrance.set(Door.Type.LOCKED);
-		level.addItemToSpawn(new IronKey(Dungeon.depth()));
 
 		//define basic terrain, mostly high grass with some chaotically placed wall tiles
 		Painter.fill(level, this, Terrain.WALL);
@@ -106,13 +116,15 @@ public class RotGardenRoom extends SpecialRoom {
 
 			//retry if there are no distanc candidates, or more than ~half the room is closed off
 		} while (candidates.isEmpty() || openCells < 35);
+		//预生成顺序：第 0 个是心脏，其余是鞭挞者
+		ArrayList<Mob> mobs = level.createdMobs(this);
+		Mob heart = mobs.get(0);
 		int heartPos = Random.element(candidates);
-		placePlant(level, heartPos, new RotHeart());
+		placePlant(level, heartPos, heart);
 
 		//place up to 6 lashers in such a way that there is always a safe path to the heart
 		boolean[] newPassable = Arrays.copyOf(passable, passable.length);
-		int maxLashers = 6;
-		for (int i = 1; i <= maxLashers; i++){
+		for (int i = 1; i < mobs.size(); i++){
 			int pos;
 			int tries = 50;
 			do {
@@ -122,7 +134,7 @@ public class RotGardenRoom extends SpecialRoom {
 			if (tries <= 0){
 				break;
 			}
-			placePlant(level, pos, new RotLasher());
+			placePlant(level, pos, mobs.get(i));
 		}
 
 		//look for open diagonals near the hard and create open cardinals near them.

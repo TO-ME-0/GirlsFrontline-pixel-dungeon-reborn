@@ -27,10 +27,20 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Rng;
 import com.watabou.utils.Random;
 
 public class GrassyGraveRoom extends StandardRoom {
-	
+
+	//非金币奖励仍需预生成，保证查种能读到
+	private Heap prizeHeap;
+
+	@Override
+	public void createContents(Level level) {
+		prizeHeap = level.createHeap( Generator.random(), Heap.Type.TOMB, Heap.Room.NONE );
+		level.addHeapToCreate( prizeHeap );
+	}
+
 	@Override
 	public void paint(Level level) {
 		
@@ -44,15 +54,21 @@ public class GrassyGraveRoom extends StandardRoom {
 		int w = width() - 2;
 		int h = height() - 2;
 		int nGraves = Math.max( w, h ) / 2;
-		
-		int index = Random.Int( nGraves );
-		
-		int shift = Random.Int( 2 );
-		for (int i=0; i < nGraves; i++) {
-			int pos = w > h ?
-					left + 1 + shift + i * 2 + (top + 2 + Random.Int( h-2 )) * level.width() :
-					(left + 2 + Random.Int( w-2 )) + (top + 1 + shift + i * 2) * level.width();
-			level.drop( i == index ? Generator.random() : new Gold().random(), pos ).type = Heap.Type.TOMB;
+
+		//坟墓数量依赖房间实际尺寸，build 后生成；金币随机单独开一条子流
+		try (Rng.Scope sc = Rng.nextSubstream()) {
+			int prizeAt = Random.Int( nGraves );
+			int shift = Random.Int( 2 );
+			for (int i=0; i < nGraves; i++) {
+				int pos = w > h ?
+						left + 1 + shift + i * 2 + (top + 2 + Random.Int( h-2 )) * level.width() :
+						(left + 2 + Random.Int( w-2 )) + (top + 1 + shift + i * 2) * level.width();
+				if (i == prizeAt) {
+					level.placeCreatedHeap( prizeHeap, pos );
+				} else {
+					level.drop( new Gold().random(), pos ).type = Heap.Type.TOMB;
+				}
+			}
 		}
 	}
 }

@@ -143,7 +143,10 @@ public class SewerBossLevel extends SewerLevel {
 	}
 	
 	@Override
-	protected void createItems() {
+	protected void createItems() {}
+
+	@Override
+	protected void placeItems() {
 		Item item = Bones.get();
 		if (item != null) {
 			int pos;

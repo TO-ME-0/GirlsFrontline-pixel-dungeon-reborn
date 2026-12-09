@@ -299,7 +299,13 @@ public abstract class Room extends Rect implements Graph.Node, Bundlable {
 	// **** Painter Logic ****
 	
 	public abstract void paint(Level level);
-	
+
+	//预生成：只创建本房间的物品/怪物实例并登记到 level 的 Creating 列表，
+	//不得依赖房间坐标、尺寸或地图（查种模式不会布局/绘制）。
+	public void createContents( Level level ){
+		//does nothing by default
+	}
+
 	//whether or not a painter can make its own modifications to a specific point
 	public boolean canPlaceWater(Point p){
 		return true;

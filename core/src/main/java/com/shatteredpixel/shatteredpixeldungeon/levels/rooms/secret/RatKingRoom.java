@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.RatKing;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
@@ -30,9 +31,17 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.sewerboss.SewerBossEntranceRoom;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Rng;
 import com.watabou.utils.Random;
 
+import java.util.ArrayList;
+
 public class RatKingRoom extends SecretRoom {
+
+	@Override
+	public void createContents(Level level) {
+		level.addMobToCreate(new RatKing());
+	}
 	
 	@Override
 	public boolean canConnect(Room r) {
@@ -50,37 +59,39 @@ public class RatKingRoom extends SecretRoom {
 
 		Painter.fill( level, this, Terrain.WALL );
 		Painter.fill( level, this, 1, Terrain.EMPTY_SP );
-		
+
 		Door entrance = entrance();
 		entrance.setHidden();
 		int door = entrance.x + entrance.y * level.width();
-		
-		for (int i=left + 1; i < right; i++) {
-			addChest( level, (top + 1) * level.width() + i, door );
-			addChest( level, (bottom - 1) * level.width() + i, door );
-		}
-		
-		for (int i=top + 2; i < bottom - 1; i++) {
-			addChest( level, i * level.width() + left + 1, door );
-			addChest( level, i * level.width() + right - 1, door );
+
+		//金币数量与边环格一一对应，build 后按实际尺寸生成；金币随机单独开一条子流
+		try (Rng.Scope sc = Rng.nextSubstream()) {
+			for (int i=left + 1; i < right; i++) {
+				addChest( level, (top + 1) * level.width() + i, door );
+				addChest( level, (bottom - 1) * level.width() + i, door );
+			}
+			for (int i=top + 2; i < bottom - 1; i++) {
+				addChest( level, i * level.width() + left + 1, door );
+				addChest( level, i * level.width() + right - 1, door );
+			}
 		}
 
-		RatKing king = new RatKing();
+		ArrayList<Mob> mobs = level.createdMobs(this);
+		RatKing king = mobs.isEmpty() ? new RatKing() : (RatKing) mobs.get(0);
 		king.pos = level.pointToCell(random( 2 ));
 		level.mobs.add( king );
 	}
 	
-	private static void addChest( Level level, int pos, int door ) {
-		
+	private void addChest( Level level, int pos, int door ) {
+
 		if (pos == door - 1 ||
 			pos == door + 1 ||
 			pos == door - level.width() ||
 			pos == door + level.width()) {
 			return;
 		}
-		
+
 		Item prize = new Gold( Random.IntRange( 10, 25 ) );
-		
 		level.drop( prize, pos ).type = Heap.Type.CHEST;
 	}
 }

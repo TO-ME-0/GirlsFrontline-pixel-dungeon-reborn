@@ -23,6 +23,7 @@ package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest.vault;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
+import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -30,7 +31,21 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
 import com.watabou.utils.Point;
 
+import java.util.ArrayList;
+
 public class VaultLongRingsRoom extends VaultLongRoom {
+
+	@Override
+	public void createContents( Level level ) {
+		Item i = level.findPrizeItem(EquipableItem.class);
+		if (i != null){
+			level.addHeapToCreate( level.createHeap( i, Heap.Type.HEAP, Heap.Room.NONE ) );
+		}
+
+		for (int n = 0; n < 2; n++) {
+			level.addMobToCreate( level.createMob() );
+		}
+	}
 
 	@Override
 	public void paint(Level level) {
@@ -46,14 +61,13 @@ public class VaultLongRingsRoom extends VaultLongRoom {
 		}
 
 		Point c = center();
-		Item i = level.findPrizeItem(EquipableItem.class);
-		if (i != null){
-			level.drop(i, level.pointToCell(c));
+		ArrayList<Heap> heaps = level.createdHeaps(this);
+		if (!heaps.isEmpty()){
+			level.placeCreatedHeap(heaps.get(0), level.pointToCell(c));
 		}
 
-		//两个敌人
-		for (int n = 0; n < 2; n++) {
-			Mob enemy = level.createMob();
+		//两个敌人从房间预生成表取用
+		for (Mob enemy : level.createdMobs(this)) {
 			int[] wanderPositions = new int[20];
 			wanderPositions[0] = randomWander(level, -1);
 

@@ -32,11 +32,33 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.watabou.utils.Point;
 import com.watabou.utils.Random;
 
+import java.util.ArrayList;
+
 public class VaultFlamesTreasureRoom extends VaultTreasureRoom {
+
+	@Override
+	public void createContents( Level level ) {
+		level.addHeapToCreate( level.createHeap( ((VaultLevel)level).createEquipment(2), Heap.Type.CHEST, Heap.Room.NONE ) );
+
+		Item treasureItem = ((VaultLevel) level).findT3SolveItem();
+		if (treasureItem == null) {
+			treasureItem = ((VaultLevel) level).createConsumabe(2);
+		}
+		level.addHeapToCreate( level.createHeap( treasureItem, Heap.Type.HEAP, Heap.Room.NONE ) );
+
+		level.addHeapToCreate( level.createHeap( new DwarfToken(), Heap.Type.HEAP, Heap.Room.NONE ) );
+
+		level.addItemToSpawn(new PotionOfPurity());
+	}
 
 	@Override
 	public void paint(Level level) {
 		Painter.fill( level, this, Terrain.WALL );
+
+		ArrayList<Heap> heaps = level.createdHeaps(this);
+		Heap equipment = heaps.get(0);
+		Heap solveItem = heaps.get(1);
+		Heap token = heaps.get(2);
 
 		Painter.fillEllipse( level, this, 2, Terrain.EMPTY );
 
@@ -66,8 +88,7 @@ public class VaultFlamesTreasureRoom extends VaultTreasureRoom {
 		Painter.set(level, treasurePositions[treasureIdx], Terrain.PEDESTAL);
 		Painter.set(level, treasurePositions[treasureIdx+1], Terrain.PEDESTAL);
 
-		Item treasureItem = ((VaultLevel)level).createEquipment(2);
-		level.drop(treasureItem, treasurePositions[treasureIdx]).type = Heap.Type.CHEST;
+		level.placeCreatedHeap(equipment, treasurePositions[treasureIdx]);
 
 		for (int x = left + 2; x <= right - 2; x++){
 			for (int y = top + 2; y <= bottom - 2; y++){
@@ -84,19 +105,13 @@ public class VaultFlamesTreasureRoom extends VaultTreasureRoom {
 			Painter.drawInside(level, this, entrance(), 2, Terrain.EMPTY);
 		}
 
-		treasureItem = ((VaultLevel) level).findT3SolveItem();
-		if (treasureItem == null) {
-			treasureItem = ((VaultLevel) level).createConsumabe(2);
-		}
 		if (Random.Int(2) == 0){
-			level.drop(treasureItem, treasurePositions[treasureIdx-1]);
-			level.drop(new DwarfToken(), treasurePositions[treasureIdx+1]);
+			level.placeCreatedHeap(solveItem, treasurePositions[treasureIdx-1]);
+			level.placeCreatedHeap(token, treasurePositions[treasureIdx+1]);
 		} else {
-			level.drop(new DwarfToken(), treasurePositions[treasureIdx-1]);
-			level.drop(treasureItem, treasurePositions[treasureIdx+1]);
+			level.placeCreatedHeap(token, treasurePositions[treasureIdx-1]);
+			level.placeCreatedHeap(solveItem, treasurePositions[treasureIdx+1]);
 		}
-
-		level.addItemToSpawn(new PotionOfPurity());
 
 		entrance().set(Door.Type.REGULAR);
 

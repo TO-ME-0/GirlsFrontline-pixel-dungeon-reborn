@@ -34,7 +34,30 @@ import com.watabou.utils.PathFinder;
 import com.watabou.utils.Point;
 import com.watabou.utils.Random;
 
+import java.util.ArrayList;
+
 public class SecretMazeRoom extends SecretRoom {
+
+	@Override
+	public void createContents( Level level ) {
+		Item prize;
+		//1 floor set higher in probability, never cursed
+		do {
+			if (Random.Int(2) == 0) {
+				prize = Generator.randomWeapon((Dungeon.depth() / 5) + 1);
+			} else {
+				prize = Generator.randomArmor((Dungeon.depth() / 5) + 1);
+			}
+		} while (prize.cursed || Challenges.isItemBlocked(prize));
+		prize.cursedKnown = true;
+
+		//33% chance for an extra update.
+		if (Random.Int(3) == 0){
+			prize.upgrade();
+		}
+
+		level.addHeapToCreate( level.createHeap( prize, Heap.Type.CHEST, Heap.Room.Secret_Maze ) );
+	}
 	
 	@Override
 	public int minWidth() {
@@ -93,23 +116,10 @@ public class SecretMazeRoom extends SecretRoom {
 			}
 		}
 		
-		Item prize;
-		//1 floor set higher in probability, never cursed
-		do {
-			if (Random.Int(2) == 0) {
-				prize = Generator.randomWeapon((Dungeon.depth() / 5) + 1);
-			} else {
-				prize = Generator.randomArmor((Dungeon.depth() / 5) + 1);
-			}
-		} while (prize.cursed || Challenges.isItemBlocked(prize));
-		prize.cursedKnown = true;
-		
-		//33% chance for an extra update.
-		if (Random.Int(3) == 0){
-			prize.upgrade();
+		ArrayList<Heap> heaps = level.createdHeaps(this);
+		if (!heaps.isEmpty()) {
+			level.placeCreatedHeap(heaps.get(0), level.pointToCell(bestDistP));
 		}
-		
-		level.drop(prize, level.pointToCell(bestDistP)).setType(Heap.Type.CHEST).setRoom(Heap.Room.Secret_Maze);
 		
 		PathFinder.setMapSize(level.width(), level.height());
 

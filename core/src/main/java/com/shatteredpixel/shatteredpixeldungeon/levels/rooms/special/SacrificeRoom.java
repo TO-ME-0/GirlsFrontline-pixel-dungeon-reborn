@@ -41,6 +41,13 @@ import com.watabou.utils.Random;
 public class SacrificeRoom extends SpecialRoom {
 
 	@Override
+	public void createContents( Level level ) {
+		if (SeedFinder.SeedFinding) {
+			level.addHeapToCreate( level.createHeap( prize( level ), Heap.Type.HEAP, Heap.Room.Sacrifice ) );
+		}
+	}
+
+	@Override
 	public void paint(Level level) {
 		Painter.fill( level, this, Terrain.WALL );
 		Painter.fill( level, this, 1, Terrain.CHASM );
@@ -63,7 +70,7 @@ public class SacrificeRoom extends SpecialRoom {
 		Painter.set( level, c, Terrain.PEDESTAL );
 
         if (SeedFinder.SeedFinding)
-            level.drop(prize(level), level.pointToCell(c)).setRoom(Heap.Room.Sacrifice);
+            level.placeCreatedHeap( level.createdHeaps(this).get(0), level.pointToCell(c) );
         else
             Blob.seed( level.pointToCell(c), 6 + Dungeon.depth() * 4, SacrificialFire.class, level, false );
 		door.set( Door.Type.EMPTY );

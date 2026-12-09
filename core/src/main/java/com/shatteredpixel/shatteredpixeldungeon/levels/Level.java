@@ -84,6 +84,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Door;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.HighGrass;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.triggers.Trigger;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.ShadowCaster;
@@ -223,164 +224,197 @@ public abstract class Level implements Bundlable {
     private static final String SHARED_VISION = "SHARED_VISION";
     private static final String PREVENT         = "prevent";
 	public boolean creating;
+    private void addItemToSpawn() {
+        addItemToSpawn(Generator.random(Generator.Category.FOOD));
+
+        if (DayNightMode.isEnabled()) {
+            //昼夜模式：每层随机刷新0-2个火把，不再固定发放黑暗挑战火把
+            int torches = Random.Int(3);
+            for (int i = 0; i < torches; i++) {
+                addItemToSpawn(new Torch());
+            }
+        }
+        else if (Dungeon.isChallenged(Challenges.DARKNESS)){
+            addItemToSpawn( new Torch() );
+        }
+
+        if ( Dungeon.posNeeded() ) {
+            addItemToSpawn( new PotionOfStrength() );
+            Dungeon.LimitedDrops.STRENGTH_POTIONS.used();
+            //章节配额：章内第1-2层与第3-4层各恰好产出一瓶力量药水；配额规则已知，立即激活
+            int posBase = (Dungeon.floorCode(levelDepth, branch) / 5) * 5;
+            int posFirst = Dungeon.floorCode(levelDepth, branch) % 5 <= 2 ? posBase + 1 : posBase + 3;
+            AutoIdentify.tagFloor(new int[]{posFirst, posFirst + 1}, IdentifyKnowledge.Category.POTION,
+                    new Class[]{PotionOfStrength.class}, 1, 1,
+                    IdentifyKnowledge.Origin.RUN, "章节固定配额的力量药水：每对相邻楼层中恰好一瓶。");
+        }
+        if ( Dungeon.souNeeded() ) {
+            addItemToSpawn( new ScrollOfUpgrade() );
+            Dungeon.LimitedDrops.UPGRADE_SCROLLS.used();
+            //章节配额：每章固定产出升级卷轴（本张在本章楼层中至少一张）；配额规则已知，立即激活
+            int souChapter = Dungeon.floorCode(levelDepth, branch) / 5;
+            int[] souFloors = souChapter == 0
+                    ? new int[]{1, 2, 3, 4}
+                    : new int[]{souChapter * 5, souChapter * 5 + 1, souChapter * 5 + 2, souChapter * 5 + 3, souChapter * 5 + 4};
+            AutoIdentify.tagFloor(souFloors, IdentifyKnowledge.Category.SCROLL,
+                    new Class[]{ScrollOfUpgrade.class}, 1, -1,
+                    IdentifyKnowledge.Origin.RUN, "章节固定配额的升级卷轴：本章楼层中至少一张。");
+        }
+        if ( Dungeon.asNeeded() ) {
+            addItemToSpawn( new Stylus() );
+            Dungeon.LimitedDrops.ARCANE_STYLI.used();
+        }
+        if ( Dungeon.trinketCataNeeded() ){
+            Dungeon.LimitedDrops.TRINKET_CATA.drop();
+            addItemToSpawn( new TrinketCatalyst());
+        }
+        if ( Dungeon.enchantNeeded() ){
+            Dungeon.LimitedDrops.STONE_ENCHANT.drop();
+            addItemToSpawn( new StoneOfEnchantment() );
+        }
+
+        if ( Dungeon.intuitionNeeded() ){
+            Dungeon.LimitedDrops.STONE_Intuition.drop();
+            addItemToSpawn( new StoneOfIntuition() );
+        }
+
+    }
 	public void create(int levelDepth, int levelBranch){
 		this.levelDepth=levelDepth;
 		this.branch   =levelBranch;
 		creating = true;
 		try (Rng.Scope lv = Rng.levelStream(levelDepth, levelBranch)) {
 
-			if (!(Dungeon.bossLevel()) && levelBranch == 0) {
+            //固定物品发放
+            if (!(Dungeon.bossLevel()) && levelBranch == 0)
+                addItemToSpawn();
 
-				addItemToSpawn(Generator.random(Generator.Category.FOOD));
+            //楼层氛围初始设置
+            try (Rng.Scope lw = Rng.nextSubstream()) {
+                if (!(Dungeon.bossLevel()) && levelBranch == 0) {
+                    if (Dungeon.depth() > 1) {
+                        //50% chance of getting a level feeling
+                        //~7.15% chance for each feeling
+                        switch (Random.Int( 14 )) {
+                            case 0:
+                                feeling = Feeling.CHASM;
+                                break;
+                            case 1:
+                                feeling = Feeling.WATER;
+                                break;
+                            case 2:
+                                feeling = Feeling.GRASS;
+                                break;
+                            case 3:
+                                //昼夜模式不采用黑暗层氛围，由回合数决定昼夜
+                                if (DayNightMode.isEnabled()) {
+                                    feeling = Feeling.NONE;
+                                } else {
+                                    feeling = Feeling.DARK;
+                                    addItemToSpawn(new Torch());
 
-				if (DayNightMode.isEnabled()) {
-					//昼夜模式：每层随机刷新0-2个火把，不再固定发放黑暗挑战火把
-					int torches = Random.Int(3);
-					for (int i = 0; i < torches; i++) {
-						addItemToSpawn(new Torch());
-					}
-				} else if (Dungeon.isChallenged(Challenges.DARKNESS)){
-					addItemToSpawn( new Torch() );
-				}
+                                    viewDistance = Math.round(viewDistance/2f);
+                                }
+                                break;
+                            case 4:
+                                feeling = Feeling.LARGE;
+                                addItemToSpawn(Generator.random(Generator.Category.FOOD));
+                                break;
+                            case 5:
+                                feeling = Feeling.TRAPS;
+                                break;
+                            case 6:
+                                feeling = Feeling.SECRETS;
+                                break;
+                        }
 
-				if (Dungeon.posNeeded()) {
-					addItemToSpawn( new PotionOfStrength() );
-					Dungeon.LimitedDrops.STRENGTH_POTIONS.used();
-					//章节配额：章内第1-2层与第3-4层各恰好产出一瓶力量药水；配额规则已知，立即激活
-					int posBase = (Dungeon.floorCode(levelDepth, levelBranch) / 5) * 5;
-					int posFirst = Dungeon.floorCode(levelDepth, levelBranch) % 5 <= 2 ? posBase + 1 : posBase + 3;
-					AutoIdentify.tagFloor(new int[]{posFirst, posFirst + 1}, IdentifyKnowledge.Category.POTION,
-							new Class[]{PotionOfStrength.class}, 1, 1,
-							IdentifyKnowledge.Origin.RUN, "章节固定配额的力量药水：每对相邻楼层中恰好一瓶。");
-				}
-				if (Dungeon.souNeeded()) {
-					addItemToSpawn( new ScrollOfUpgrade() );
-					Dungeon.LimitedDrops.UPGRADE_SCROLLS.used();
-					//章节配额：每章固定产出升级卷轴（本张在本章楼层中至少一张）；配额规则已知，立即激活
-					int souChapter = Dungeon.floorCode(levelDepth, levelBranch) / 5;
-					int[] souFloors = souChapter == 0
-							? new int[]{1, 2, 3, 4}
-							: new int[]{souChapter * 5, souChapter * 5 + 1, souChapter * 5 + 2, souChapter * 5 + 3, souChapter * 5 + 4};
-					AutoIdentify.tagFloor(souFloors, IdentifyKnowledge.Category.SCROLL,
-							new Class[]{ScrollOfUpgrade.class}, 1, -1,
-							IdentifyKnowledge.Origin.RUN, "章节固定配额的升级卷轴：本章楼层中至少一张。");
-				}
-				if (Dungeon.asNeeded()) {
-					addItemToSpawn( new Stylus() );
-					Dungeon.LimitedDrops.ARCANE_STYLI.used();
-				}
-				if ( Dungeon.trinketCataNeeded() ){
-					Dungeon.LimitedDrops.TRINKET_CATA.drop();
-					addItemToSpawn( new TrinketCatalyst());
-				}
-				//one scroll of transmutation is guaranteed to spawn somewhere on chapter 2-4
-				int enchChapter = (int)((Dungeon.seed() / 10) % 3) + 1;
-				if ( Dungeon.depth() / 5 == enchChapter &&
-						Dungeon.seed() % 4 + 1 == Dungeon.depth() % 5){
-					addItemToSpawn( new StoneOfEnchantment() );
-				}
-			
-				if ( Dungeon.depth() == ((Dungeon.seed() % 3) + 1)){
-					addItemToSpawn( new StoneOfIntuition() );
-				}
-			
-				if (Dungeon.depth() > 1) {
-					//50% chance of getting a level feeling
-					//~7.15% chance for each feeling
-					switch (Random.Int( 14 )) {
-						case 0:
-							feeling = Feeling.CHASM;
-							break;
-						case 1:
-							feeling = Feeling.WATER;
-							break;
-						case 2:
-							feeling = Feeling.GRASS;
-							break;
-						case 3:
-							//昼夜模式不采用黑暗层氛围，由回合数决定昼夜
-							if (DayNightMode.isEnabled()) {
-								feeling = Feeling.NONE;
-							} else {
-								feeling = Feeling.DARK;
-								addItemToSpawn(new Torch());
+                    }
+                }
+            }
+            //饰品影响楼层氛围
+            try (Rng.Scope lw = Rng.nextSubstream()) {
+                //苔藓团/陷阱机关饰品：可将普通层改写为对应生态层（实现见 MossyClump/TrapMechanism）
+                if (feeling == Feeling.NONE && Random.Float() < MossyClump.overrideNormalLevelChance())
+                    feeling = MossyClump.getNextFeeling();
+                else if (feeling == Feeling.NONE && Random.Float() < TrapMechanism.overrideNormalLevelChance())
+                    feeling = TrapMechanism.getNextFeeling();
+            }
 
-								viewDistance = Math.round(viewDistance/2f);
-							}
-							break;
-						case 4:
-							feeling = Feeling.LARGE;
-							addItemToSpawn(Generator.random(Generator.Category.FOOD));
-							break;
-						case 5:
-							feeling = Feeling.TRAPS;
-							break;
-						case 6:
-							feeling = Feeling.SECRETS;
-							break;
-					}
+			//重置本层容器（预生成产物放在独立的 Creating 列表中，不随绘制重试清空）
+			width = height = length = 0;
 
-					try (Rng.Scope lw = Rng.nextSubstream()) {
-						//苔藓团/陷阱机关饰品：可将普通层改写为对应生态层（实现见 MossyClump/TrapMechanism）
-						if (feeling == Feeling.NONE && Random.Float() < MossyClump.overrideNormalLevelChance()) {
-							feeling = MossyClump.getNextFeeling();
-						} else if (feeling == Feeling.NONE && Random.Float() < TrapMechanism.overrideNormalLevelChance()) {
-							feeling = TrapMechanism.getNextFeeling();
-						}
-					}
-				}
-			}
+			mobs = new HashSet<>();
+			heaps = new SparseArray<>();
+			blobs = new HashMap<>();
+			plants = new SparseArray<>();
+			traps = new SparseArray<>();
+			triggers = new SparseArray<>();
+			customTiles = new HashSet<>();
+			customWalls = new HashSet<>();
+			customTerrain = new HashSet<>();
+			triggeredPlant = new HashMap<>();
 
+			heapsCreating = new ArrayList<>();
+			mobsCreating = new ArrayList<>();
+
+			//实例预生成：房间与房间内容 → 怪物 → 物品，全部在 build 之前完成
+			//房间内容与房间共用 createRooms 随机流，物品生成与后续落位彻底分离
 			try (Rng.Scope lw = Rng.nextSubstream()) {
-				do {
-					width = height = length = 0;
-
-					mobs = new HashSet<>();
-					heaps = new SparseArray<>();
-					blobs = new HashMap<>();
-					plants = new SparseArray<>();
-					traps = new SparseArray<>();
-					triggers = new SparseArray<>();
-					customTiles = new HashSet<>();
-					customWalls = new HashSet<>();
-					customTerrain = new HashSet<>();
-					triggeredPlant = new HashMap<>();
-
-				} while (!build());
-
-				buildFlagMaps();
-				cleanWalls();
+				createRooms();
+				createRoomContents();
 			}
-
 			try (Rng.Scope lw = Rng.nextSubstream()) {
 				createMobs();
 			}
 			try (Rng.Scope lw = Rng.nextSubstream()) {
 				createItems();
 			}
+
+			//查种模式也要把四个落位子流依次开出来：子流的开合次数与顺序固定，
+			//父流消耗序列才与正式局完全一致（不再依赖"它们正好排在楼层流末尾"这一位置巧合）
+			final boolean search = Dungeon.isSearch();
+
+			//建设地图：仅做布局与绘制，不再生成实例
 			try (Rng.Scope lw = Rng.nextSubstream()) {
-				if (!Dungeon.isSearch())
+				if (!search) {
+					while (!build()) {
+						//绘制重试：清掉本次绘制产物，预生成内容保持不变
+						resetBuiltState();
+					}
+
+					buildFlagMaps();
+					cleanWalls();
+				}
+			}
+			//落位：每个随机落点使用独立子流，跳过落位不会影响预生成结果
+			try (Rng.Scope lw = Rng.nextSubstream()) {
+				if (!search) placeMobs();
+			}
+			try (Rng.Scope lw = Rng.nextSubstream()) {
+				if (!search) placeItems();
+			}
+			//望远镜初始化透明度：查种模式 heaps 为空、循环本就空转，子流照开以对齐父流
+			try (Rng.Scope lw = Rng.nextSubstream()) {
+				if (!search) {
 					for (Heap heap : heaps.values()) {
-						float opacity = heap.opacity();
-
-						float floor = 0f;
-						for (Item item : heap.items) {
+                        heap.opacity();
+                        for (Item item : heap.items) {
 							if (item instanceof ScrollOfUpgrade || item instanceof PotionOfStrength)
-								floor = Math.max(floor, 0.1f);
+								heap.opacity = Math.max(heap.opacityReroll(), 0.1f);
 							if (item instanceof Key)
-								floor = Math.max(floor, 0.2f);
-						}
-
-						if (floor > 0f) {
-							//望远镜生效时，力量药水/升级卷轴/钥匙也先重掷清晰度，再套清晰度下限；
-							//Glass 堆（望远镜额外物资）生成时已重掷过，不重复重掷
-							if (opacity < 1f && heap.room != Heap.Room.Glass) {
-								heap.opacityReroll();
-								opacity = heap.opacity;
-							}
-							heap.opacity = Math.max(opacity, floor);
+								heap.opacity = Math.max(heap.opacityReroll(), 0.2f);
 						}
 					}
+				}
+			}
+
+			if (!search) {
+				//落位完成后释放预生成暂存，避免重复登记
+				heapsCreating.clear();
+				mobsCreating.clear();
+			} else {
+				//查种：跳过 build 与落位，直接暴露预生成内容供读取
+				materializeForSearch();
 			}
 		}
 		creating = false;
@@ -430,7 +464,15 @@ public abstract class Level implements Bundlable {
 				mobs.remove( mob );
 			}
 		}
-		createMobs();
+		//与 create() 对齐：刷怪与本层落位都放在楼层流内，不消耗全局随机。
+		//createMobs/placeMobs 会自行清空并重填 mobsToPlace，这里只需在落位后释放 mobsCreating。
+		try (Rng.Scope lv = Rng.levelStream(levelDepth, branch)) {
+			mobsCreating.clear();
+			createMobs();
+			placeMobs();
+			//预生成列表只在声明相位有意义，落位完成后即释放，避免重刷后残留
+			mobsCreating.clear();
+		}
 	}
 
 	public void playLevelMusic(){
@@ -644,10 +686,87 @@ public abstract class Level implements Bundlable {
 			ChampionEnemy.rollForChampion(m);
 		return m;
 	}
+    public ArrayList<Heap> heapsCreating;
+    public ArrayList<Mob> mobsCreating;
+
+	//房间实例化（不布局）：查种模式同样执行，保证房间内容可前置生成
+	protected void createRooms(){}
+
+	//房间内容前置生成：只创建物品/怪物实例，不决定坐标
+	protected void createRoomContents(){}
+
+	//绘制重试时清理本次绘制产物（预生成列表 heapsCreating/mobsCreating 不动）
+	protected void resetBuiltState(){
+		if (heaps != null) heaps.clear();
+		if (mobs != null) mobs.clear();
+		if (blobs != null) blobs.clear();
+		if (plants != null) plants.clear();
+		if (traps != null) traps.clear();
+		if (triggers != null) triggers.clear();
+		if (triggeredPlant != null) triggeredPlant.clear();
+		if (customTiles != null) customTiles.clear();
+		if (customWalls != null) customWalls.clear();
+		if (customTerrain != null) customTerrain.clear();
+	}
+
+	//查种模式：把预生成内容整理成查种器可直接读取的形式
+	protected void materializeForSearch(){}
 
 	abstract protected void createMobs();
-
+	protected void placeMobs(){}
 	abstract protected void createItems();
+	protected void placeItems(){}
+
+	//构造一个尚未落位的堆（供预生成阶段使用）
+	public Heap createHeap(Item item, Heap.Type type, Heap.Room room){
+		if (Challenges.isItemBlocked(item)){
+			item = Challenges.Instance(item);
+		}
+		Heap heap = new Heap();
+		if (item != null) heap.drop(item);
+		heap.type = type;
+		heap.room = room;
+		return heap;
+	}
+
+	//把预生成的堆登记到查种可见列表
+	public void addHeapToCreate(Heap heap){
+		if (heap != null) heapsCreating.add(heap);
+	}
+
+	//把预生成的怪物登记到查种可见列表
+	public void addMobToCreate(Mob mob){
+		if (mob != null) mobsCreating.add(mob);
+	}
+
+	//按房间取用预生成内容：默认无房间级预生成，RegularLevel 以两张房间表覆盖。
+	//房间 paint 阶段用这两个接口从表里取本房间的那一份进行落位。
+	public ArrayList<Heap> createdHeaps(Room room){
+		return new ArrayList<>();
+	}
+
+	public ArrayList<Mob> createdMobs(Room room){
+		return new ArrayList<>();
+	}
+
+	//落位一个预生成的堆：cell 处无堆时放入，有堆时合并物品
+	public Heap placeCreatedHeap(Heap heap, int cell) {
+		if (heap == null || cell < 0) return null;
+
+		Heap existing = heaps.get(cell);
+		if (existing == null){
+			heap.pos = cell;
+			heap.seen = Dungeon.level == this && heroFOV != null && heroFOV[cell];
+			heaps.put(cell, heap);
+			GameScene.add(heap);
+			return heap;
+		} else {
+			for (Item item : heap.items.toArray(new Item[0])){
+				existing.drop(item);
+			}
+			return existing;
+		}
+	}
 
 	public void seal(){
 		if (!locked) {

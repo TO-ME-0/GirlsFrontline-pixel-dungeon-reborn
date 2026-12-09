@@ -26,6 +26,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.VaultMirror;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.VaultTokenDoor;
+import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
@@ -40,11 +41,44 @@ import java.util.ArrayList;
 public class VaultTokensRoom extends VaultLongRoom {
 
 	@Override
+	public void createContents( Level level ) {
+		level.addMobToCreate( new VaultTokenDoor() );
+
+		VaultMirror m = new VaultMirror();
+		m.createReward( Dungeon.hero().heroClass );
+		level.addMobToCreate( m );
+
+		level.addHeapToCreate( level.createHeap( ((VaultLevel) level).createEquipment(3), Heap.Type.HEAP, Heap.Room.NONE ) );
+		level.addHeapToCreate( level.createHeap( ((VaultLevel) level).createConsumabe(3), Heap.Type.HEAP, Heap.Room.NONE ) );
+
+		ArrayList<Class<?extends Mob>> toReturn = new ArrayList<>();
+		Mob enemy;
+		do {
+			enemy = level.createMob();
+			if (Char.hasProp(enemy, Char.Property.LARGE)){
+				toReturn.add(enemy.getClass());
+			}
+		} while (Char.hasProp(enemy, Char.Property.LARGE));
+		level.addMobToCreate( enemy );
+
+		for (Class<?extends Mob> cls : toReturn){
+			((VaultLevel) level).returnMob(cls);
+		}
+	}
+
+	@Override
 	public void paint(Level level) {
 
 		Painter.fill(level, this, Terrain.WALL);
 
 		Point c = center();
+
+		//从房间预生成表取用：门、镜子、游荡怪与两侧奖励堆
+		ArrayList<Mob> mobs = level.createdMobs(this);
+		Mob tokenDoor = mobs.get(0);
+		Mob mirror = mobs.get(1);
+		Mob enemy = mobs.get(2);
+		ArrayList<Heap> prizes = level.createdHeaps(this);
 
 		if (wide()){
 
@@ -103,31 +137,20 @@ public class VaultTokensRoom extends VaultLongRoom {
 		level.customTiles.add(carpet);
 
 		Painter.set(level, c.x, c.y+3, Terrain.LOCKED_DOOR);
-		VaultTokenDoor door = new VaultTokenDoor();
-		door.pos = c.x + (c.y+3)*level.width();
-		level.mobs.add(door);
+		tokenDoor.pos = c.x + (c.y+3)*level.width();
+		level.mobs.add(tokenDoor);
 
-		VaultMirror mirror = new VaultMirror();
-		mirror.createReward(Dungeon.hero().heroClass);
 		mirror.pos = c.x + (c.y-1)*level.width();
 		level.mobs.add(mirror);
 
 		if (Random.Int(2) == 0) {
-			level.drop(((VaultLevel) level).createEquipment(3), c.x - 2 + c.y * level.width());
-			level.drop(((VaultLevel) level).createConsumabe(3), c.x + 2 + c.y * level.width());
+			level.placeCreatedHeap( prizes.get(0), c.x - 2 + c.y * level.width() );
+			level.placeCreatedHeap( prizes.get(1), c.x + 2 + c.y * level.width() );
 		} else {
-			level.drop(((VaultLevel) level).createEquipment(3), c.x + 2 + c.y * level.width());
-			level.drop(((VaultLevel) level).createConsumabe(3), c.x - 2 + c.y * level.width());
+			level.placeCreatedHeap( prizes.get(0), c.x + 2 + c.y * level.width() );
+			level.placeCreatedHeap( prizes.get(1), c.x - 2 + c.y * level.width() );
 		}
 
-		Mob enemy;
-		ArrayList<Class<?extends Mob>> toReturn = new ArrayList<>();
-		do {
-			enemy = level.createMob();
-			if (Char.hasProp(enemy, Char.Property.LARGE)){
-				toReturn.add(enemy.getClass());
-			}
-		} while (Char.hasProp(enemy, Char.Property.LARGE));
 		int[] wanderPositions;
 		if (Random.Int(2) == 0) {
 			wanderPositions = new int[]{
@@ -149,10 +172,6 @@ public class VaultTokensRoom extends VaultLongRoom {
 		enemy.setupStealthGameplayWanderPositions(wanderPositions, idx);
 		enemy.state = enemy.WANDERING;
 		level.mobs.add(enemy);
-
-		for (Class<?extends Mob> cls : toReturn){
-			((VaultLevel) level).returnMob(cls);
-		}
 
 		//TODO 好的，代币相关还有一大堆要做！
 

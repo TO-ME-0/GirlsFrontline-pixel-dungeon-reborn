@@ -36,6 +36,23 @@ import com.watabou.utils.Random;
 
 public class ArmoryRoom extends SpecialRoom {
 
+	@Override
+	public void createContents( Level level ) {
+		int n = Random.IntRange( 2, 3 );
+		float[] prizeCats = new float[]{1,1,1,1};
+		for (int i=0; i < n; i++) {
+			Heap heap = level.createHeap( prize( level, prizeCats ), Heap.Type.HEAP, Heap.Room.Armory );
+			level.addHeapToCreate( heap );
+		}
+
+		Item cata = level.findPrizeItem(TrinketCatalyst.class);
+		if (cata != null) {
+			level.addHeapToCreate( level.createHeap( cata, Heap.Type.HEAP, Heap.Room.NONE ) );
+		}
+
+		level.addItemToSpawn( new IronKey( Dungeon.depth() ) );
+	}
+
 	public void paint( Level level ) {
 		
 		Painter.fill( level, this, Terrain.WALL );
@@ -55,30 +72,16 @@ public class ArmoryRoom extends SpecialRoom {
 		if (statue != null) {
 			Painter.set( level, statue, Terrain.STATUE );
 		}
-		
-		int n = Random.IntRange( 2, 3 );
-		float[] prizeCats = new float[]{1,1,1,1};
-		for (int i=0; i < n; i++) {
-			int pos;
-			do {
-				pos = level.pointToCell(random());
-			} while (level.map[pos] != Terrain.EMPTY || level.heaps.get( pos ) != null);
-			level.drop( prize( level, prizeCats ), pos ).setRoom(Heap.Room.Armory);
-		}
 
-		//催化剂生成暂关闭（概率 0），保留代码待后续启用
-		float catalystChance = 0f;
-		Item cata = catalystChance > 0f ? level.findPrizeItem(TrinketCatalyst.class) : null;
-		if (cata != null){
+		for (Heap heap : level.createdHeaps(this)) {
 			int pos;
 			do {
 				pos = level.pointToCell(random());
 			} while (level.map[pos] != Terrain.EMPTY || level.heaps.get( pos ) != null);
-			level.drop( cata, pos );
+			level.placeCreatedHeap( heap, pos );
 		}
 		
 		entrance.set( Door.Type.LOCKED );
-		level.addItemToSpawn( new IronKey( Dungeon.depth() ) );
 	}
 
 	//only a max of 1 prize from each category can be dropped at a time

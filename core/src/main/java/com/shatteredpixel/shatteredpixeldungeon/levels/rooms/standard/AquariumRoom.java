@@ -21,10 +21,12 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Piranha;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Rng;
 
 public class AquariumRoom extends StandardRoom {
 	
@@ -53,12 +55,15 @@ public class AquariumRoom extends StandardRoom {
 		int minDim = Math.min(width(), height());
 		int numFish = (minDim - 4)/3; //1-3 fish, depending on room size
 		
-		for (int i=0; i < numFish; i++) {
-			Piranha piranha = Piranha.random();
-			do {
-				piranha.pos = level.pointToCell(random(3));
-			} while (level.map[piranha.pos] != Terrain.WATER|| level.findMob( piranha.pos ) != null);
-			level.mobs.add( piranha );
+		//鱼群数量依赖房间实际尺寸，build 后生成；鱼随机单独开一条子流
+		try (Rng.Scope sc = Rng.nextSubstream()) {
+			for (int i=0; i < numFish; i++) {
+				Mob piranha = Piranha.random();
+				do {
+					piranha.pos = level.pointToCell(random(3));
+				} while (level.map[piranha.pos] != Terrain.WATER || level.findMob( piranha.pos ) != null);
+				level.mobs.add( piranha );
+			}
 		}
 		
 		for (Door door : connected.values()) {

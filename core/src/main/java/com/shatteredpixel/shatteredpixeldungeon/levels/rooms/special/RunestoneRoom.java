@@ -34,6 +34,17 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.watabou.utils.Random;
 
 public class RunestoneRoom extends SpecialRoom {
+
+	@Override
+	public void createContents( Level level ) {
+		int n = Random.NormalIntRange(2, 3);
+		for (int i = 0; i < n; i++) {
+			Heap heap = level.createHeap( prize(level), Heap.Type.HEAP, Heap.Room.Runestone );
+			level.addHeapToCreate( heap );
+		}
+
+		level.addItemToSpawn( new IronKey( Dungeon.depth() ) );
+	}
 	
 	@Override
 	public int minWidth() { return 6; }
@@ -52,24 +63,20 @@ public class RunestoneRoom extends SpecialRoom {
 		Painter.drawInside( level, this, entrance(), 2, Terrain.EMPTY_SP);
 		Painter.fill( level, this, 2, Terrain.EMPTY );
 		
-		int n = Random.NormalIntRange(2, 3);
-		int dropPos;
-		for (int i = 0; i < n; i++) {
+		for (Heap heap : level.createdHeaps(this)) {
+			int dropPos;
 			do {
 				dropPos = level.pointToCell(random());
 			} while (level.map[dropPos] != Terrain.EMPTY || level.heaps.get( dropPos ) != null);
-			level.drop(prize(level), dropPos).setRoom(Heap.Room.Runestone);
+			level.placeCreatedHeap( heap, dropPos );
 		}
 		
 		entrance().set( Door.Type.LOCKED );
-		level.addItemToSpawn( new IronKey( Dungeon.depth() ) );
 	}
 	
 	private static Item prize( Level level ) {
 		
-		//催化剂生成暂关闭（概率 0），保留代码待后续启用
-		float catalystChance = 0f;
-		Item prize = catalystChance > 0f ? level.findPrizeItem( TrinketCatalyst.class ) : null;
+		Item prize = level.findPrizeItem( TrinketCatalyst.class );
 		if (prize == null){
 			prize = level.findPrizeItem( Runestone.class );
 			if (prize == null) {

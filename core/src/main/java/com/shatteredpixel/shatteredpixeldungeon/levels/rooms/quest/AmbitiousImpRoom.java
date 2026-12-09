@@ -23,6 +23,7 @@ package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -41,6 +42,12 @@ import com.watabou.utils.Point;
 import com.watabou.utils.Random;
 
 public class AmbitiousImpRoom extends SpecialRoom {
+
+	@Override
+	public void createContents(Level level) {
+		Imp imp = new Imp();
+		level.addMobToCreate(imp);
+	}
 
 	@Override
 	public int maxWidth() { return 9; }
@@ -67,17 +74,17 @@ public class AmbitiousImpRoom extends SpecialRoom {
 		Painter.set(level, c.x+3, c.y+3, Terrain.WALL_DECO);
 
 		Door entrance = entrance();
-		Imp npc = new Imp();
-		npc.pos = level.pointToCell(c);
+		Mob imp = level.createdMobs(this).get(0);
+		imp.pos = level.pointToCell(c);
 
 		if (entrance.x == left || entrance.x == right){
-			npc.pos += Random.IntRange(-1, 1)*level.width();
-			npc.pos += entrance.x == left ? -2 : 2;
+			imp.pos += Random.IntRange(-1, 1)*level.width();
+			imp.pos += entrance.x == left ? -2 : 2;
 		} else if (entrance.y == top || entrance.y == bottom){
-			npc.pos += Random.IntRange(-1, 1);
-			npc.pos += level.width() * (entrance.y == top ? -2 : 2);
+			imp.pos += Random.IntRange(-1, 1);
+			imp.pos += level.width() * (entrance.y == top ? -2 : 2);
 		}
-		level.mobs.add( npc );
+		level.mobs.add( imp );
 
 		Painter.drawInside(level, this, entrance, 1, Terrain.EMPTY);
 		entrance.set( Door.Type.REGULAR );

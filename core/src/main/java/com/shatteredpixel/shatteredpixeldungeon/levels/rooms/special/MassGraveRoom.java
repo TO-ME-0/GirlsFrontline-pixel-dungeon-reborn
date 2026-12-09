@@ -24,6 +24,7 @@ package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Skeleton;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.items.AutoIdentify;
 import com.shatteredpixel.shatteredpixeldungeon.journal.IdentifyKnowledge;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
@@ -44,41 +45,12 @@ import com.watabou.utils.Random;
 import java.util.ArrayList;
 
 public class MassGraveRoom extends SpecialRoom {
-	
+
 	@Override
-	public int minWidth() { return 7; }
-	
-	@Override
-	public int minHeight() { return 7; }
-	
-	public void paint(Level level){
-
-		Door entrance = entrance();
-		entrance.set(Door.Type.BARRICADE);
-		level.addItemToSpawn(new PotionOfLiquidFlame());
-		//解谜房池子事实：本层池子固定加入一瓶火焰药水，看见房间内部即激活
-		AutoIdentify.tagFloor(new int[]{Dungeon.floorCode(level.levelDepth, level.branch)}, IdentifyKnowledge.Category.POTION,
-				new Class[]{PotionOfLiquidFlame.class}, 1, 1, left, top, right, bottom,
-				IdentifyKnowledge.Origin.ROOM, "乱葬岗房固定放置的火焰药水。");
-
-		Painter.fill(level, this, Terrain.WALL);
-		Painter.fill(level, this, 1, Terrain.EMPTY_SP);
-
-		Bones b = new Bones();
-
-		b.setRect(left+1, top, width()-2, height()-1);
-		level.customTiles.add(b);
-
+	public void createContents( Level level ) {
 		//50% 1 skeleton, 50% 2 skeletons
 		for (int i = 0; i <= Random.Int(2); i++){
-			Skeleton skele = new Skeleton();
-
-			int pos;
-			do {
-				pos = level.pointToCell(random());
-			} while (level.map[pos] != Terrain.EMPTY_SP || level.findMob(pos) != null);
-			skele.pos = pos;
-			level.mobs.add( skele );
+			level.addMobToCreate( new Skeleton() );
 		}
 
 		ArrayList<Item> items = new ArrayList<>();
@@ -92,13 +64,52 @@ public class MassGraveRoom extends SpecialRoom {
 		if (Random.Float() <= 0.3f) items.add(Generator.randomArmor());
 
 		for (Item item : items){
+			Heap h = level.createHeap( item, Heap.Type.SKELETON, Heap.Room.NONE );
+			h.setHauntedIfCursed();
+			level.addHeapToCreate( h );
+		}
+
+		level.addItemToSpawn(new PotionOfLiquidFlame());
+	}
+	
+	@Override
+	public int minWidth() { return 7; }
+	
+	@Override
+	public int minHeight() { return 7; }
+	
+	public void paint(Level level){
+
+		Door entrance = entrance();
+		entrance.set(Door.Type.BARRICADE);
+		//解谜房池子事实：本层池子固定加入一瓶火焰药水，看见房间内部即激活
+		AutoIdentify.tagFloor(new int[]{Dungeon.floorCode(level.levelDepth, level.branch)}, IdentifyKnowledge.Category.POTION,
+				new Class[]{PotionOfLiquidFlame.class}, 1, 1, left, top, right, bottom,
+				IdentifyKnowledge.Origin.ROOM, "乱葬岗房固定放置的火焰药水。");
+
+		Painter.fill(level, this, Terrain.WALL);
+		Painter.fill(level, this, 1, Terrain.EMPTY_SP);
+
+		Bones b = new Bones();
+
+		b.setRect(left+1, top, width()-2, height()-1);
+		level.customTiles.add(b);
+
+		for (Mob skele : level.createdMobs(this)){
+			int pos;
+			do {
+				pos = level.pointToCell(random());
+			} while (level.map[pos] != Terrain.EMPTY_SP || level.findMob(pos) != null);
+			skele.pos = pos;
+			level.mobs.add( skele );
+		}
+
+		for (Heap h : level.createdHeaps(this)){
 			int pos;
 			do {
 				pos = level.pointToCell(random());
 			} while (level.map[pos] != Terrain.EMPTY_SP || level.heaps.get(pos) != null);
-			Heap h = level.drop(item, pos);
-			h.setHauntedIfCursed();
-			h.type = Heap.Type.SKELETON;
+			level.placeCreatedHeap( h, pos );
 		}
 	}
 

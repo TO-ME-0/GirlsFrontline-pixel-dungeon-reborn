@@ -59,6 +59,15 @@ import com.watabou.utils.Rect;
 public class SentryRoom extends SpecialRoom {
 
 	@Override
+	public void createContents( Level level ) {
+		level.addMobToCreate( new Sentry() );
+
+		level.addHeapToCreate( level.createHeap( prize( level ), Heap.Type.CHEST, Heap.Room.Sentry ) );
+
+		level.addItemToSpawn(new PotionOfHaste());
+	}
+
+	@Override
 	public int minWidth() { return 7; }
 	public int minHeight() { return 7; }
 
@@ -157,7 +166,7 @@ public class SentryRoom extends SpecialRoom {
 		}
 
 		Painter.set(level, sentryPos, Terrain.PEDESTAL);
-		Sentry sentry = new Sentry();
+		Sentry sentry = (Sentry) level.createdMobs(this).get(0);
 		sentry.pos = level.pointToCell(sentryPos);
 		sentry.room = new EmptyRoom();
 		sentry.room.set((Rect)this);
@@ -165,9 +174,8 @@ public class SentryRoom extends SpecialRoom {
 		level.mobs.add( sentry );
 
 		Painter.set(level, treasurePos, Terrain.PEDESTAL);
-		level.drop( prize( level ), level.pointToCell(treasurePos) ).setType(Heap.Type.CHEST).setRoom(Heap.Room.Sentry);
+		level.placeCreatedHeap( level.createdHeaps(this).get(0), level.pointToCell(treasurePos) );
 
-		level.addItemToSpawn(new PotionOfHaste());
 		//解谜房池子事实：本层池子固定加入一瓶加速药水，看见房间内部即激活
 		AutoIdentify.tagFloor(new int[]{Dungeon.floorCode(level.levelDepth, level.branch)}, IdentifyKnowledge.Category.POTION,
 				new Class[]{PotionOfHaste.class}, 1, 1, left, top, right, bottom,

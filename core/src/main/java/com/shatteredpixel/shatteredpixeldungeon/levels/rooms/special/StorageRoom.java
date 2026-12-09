@@ -36,29 +36,39 @@ import com.watabou.utils.Random;
 
 public class StorageRoom extends SpecialRoom {
 
+	@Override
+	public void createContents( Level level ) {
+		boolean honeyPot = Random.Int( 2 ) == 0;
+
+		int n = Random.IntRange( 3, 4 );
+		for (int i=0; i < n; i++) {
+			Heap heap;
+			if (honeyPot){
+				heap = level.createHeap( new Honeypot(), Heap.Type.HEAP, Heap.Room.Storage );
+				honeyPot = false;
+			} else {
+				heap = level.createHeap( prize(level), Heap.Type.HEAP, Heap.Room.Storage );
+			}
+			level.addHeapToCreate( heap );
+		}
+
+		level.addItemToSpawn( new PotionOfLiquidFlame() );
+	}
+
 	public void paint( Level level ) {
 		
 		Painter.fill( level, this, Terrain.WALL );
 		Painter.fill( level, this, 1, Terrain.EMPTY_SP );
 
-		boolean honeyPot = Random.Int( 2 ) == 0;
-		
-		int n = Random.IntRange( 3, 4 );
-		for (int i=0; i < n; i++) {
+		for (Heap heap : level.createdHeaps(this)) {
 			int pos;
 			do {
 				pos = level.pointToCell(random());
 			} while (level.map[pos] != Terrain.EMPTY_SP || level.heaps.get(pos) != null);
-			if (honeyPot){
-				level.drop( new Honeypot(), pos).setRoom(Heap.Room.Storage);
-				honeyPot = false;
-			} else {
-				level.drop( prize(level), pos).setRoom(Heap.Room.Storage);
-			}
+			level.placeCreatedHeap( heap, pos );
 		}
 		
 		entrance().set( Door.Type.BARRICADE );
-		level.addItemToSpawn( new PotionOfLiquidFlame() );
 		//解谜房池子事实：本层池子固定加入一瓶火焰药水，看见房间内部即激活
 		AutoIdentify.tagFloor(new int[]{Dungeon.floorCode(level.levelDepth, level.branch)}, IdentifyKnowledge.Category.POTION,
 				new Class[]{PotionOfLiquidFlame.class}, 1, 1, left, top, right, bottom,

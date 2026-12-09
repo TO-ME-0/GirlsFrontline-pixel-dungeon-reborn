@@ -45,6 +45,24 @@ import com.watabou.utils.Reflection;
 import java.util.HashMap;
 
 public class SecretLibraryRoom extends SecretRoom {
+
+	@Override
+	public void createContents( Level level ) {
+		int n = Random.IntRange( 2, 3 );
+		HashMap<Class<? extends Scroll>, Float> chances = new HashMap<>(scrollChances);
+		for (int i=0; i < n; i++) {
+			Class<?extends Scroll> scrollCls = Random.chances(chances);
+			chances.put(scrollCls, 0f);
+			//异晶簇饰品：概率将卷轴升级为奇异卷轴（实现见 ExoticCrystals）
+			if (ExoticScroll.regToExo.containsKey(scrollCls)){
+				if (Random.Float() < ExoticCrystals.consumableExoticChance()){
+					scrollCls = ExoticScroll.regToExo.get(scrollCls);
+				}
+			}
+
+			level.addHeapToCreate( level.createHeap( Reflection.newInstance(scrollCls), Heap.Type.HEAP, Heap.Room.Secret_Library ) );
+		}
+	}
 	
 	@Override
 	public int minWidth() {
@@ -86,23 +104,14 @@ public class SecretLibraryRoom extends SecretRoom {
 		}
 		entrance.setHidden();
 		
-		int n = Random.IntRange( 2, 3 );
-		HashMap<Class<? extends Scroll>, Float> chances = new HashMap<>(scrollChances);
-		for (int i=0; i < n; i++) {
+		//从房间预生成表取卷轴堆落位
+		for (Heap heap : level.createdHeaps(this)) {
 			int pos;
 			do {
 				pos = level.pointToCell(random());
 			} while (level.map[pos] != Terrain.EMPTY_SP || level.heaps.get( pos ) != null);
-			
-			Class<?extends Scroll> scrollCls = Random.chances(chances);
-			chances.put(scrollCls, 0f);
-			//异晶簇饰品：概率将卷轴升级为奇异卷轴（实现见 ExoticCrystals）
-			if (ExoticScroll.regToExo.containsKey(scrollCls)){
-				if (Random.Float() < ExoticCrystals.consumableExoticChance()){
-					scrollCls = ExoticScroll.regToExo.get(scrollCls);
-				}
-			}
-			level.drop( Reflection.newInstance(scrollCls), pos ).setRoom(Heap.Room.Secret_Library);
+
+			level.placeCreatedHeap( heap, pos );
 		}
 	}
 	

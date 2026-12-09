@@ -24,6 +24,7 @@ package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Piranha;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.items.AutoIdentify;
 import com.shatteredpixel.shatteredpixeldungeon.journal.IdentifyKnowledge;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
@@ -38,6 +39,17 @@ import com.watabou.utils.Random;
 public class PoolRoom extends SpecialRoom {
 
 	private static final int NPIRANHAS	= 3;
+
+	@Override
+	public void createContents( Level level ) {
+		level.addHeapToCreate( level.createHeap( prize( level ), Heap.Type.CHEST, Heap.Room.Pool ) );
+
+		for (int i=0; i < NPIRANHAS; i++) {
+			level.addMobToCreate( Piranha.random() );
+		}
+
+		level.addItemToSpawn( new PotionOfInvisibility() );
+	}
 	
 	@Override
 	public int minWidth() {
@@ -86,17 +98,15 @@ public class PoolRoom extends SpecialRoom {
 		}
 		
 		int pos = x + y * level.width();
-		level.drop( prize( level ), pos ).setType(Heap.Type.CHEST).setRoom(Heap.Room.Pool);
+		level.placeCreatedHeap( level.createdHeaps(this).get(0), pos );
 		Painter.set( level, pos, Terrain.PEDESTAL );
 		
-		level.addItemToSpawn( new PotionOfInvisibility() );
 		//解谜房池子事实：本层池子固定加入一瓶隐身药水，看见房间内部即激活
 		AutoIdentify.tagFloor(new int[]{Dungeon.floorCode(level.levelDepth, level.branch)}, IdentifyKnowledge.Category.POTION,
 				new Class[]{PotionOfInvisibility.class}, 1, 1, left, top, right, bottom,
 				IdentifyKnowledge.Origin.ROOM, "水池房固定放置的隐身药水。");
 		
-		for (int i=0; i < NPIRANHAS; i++) {
-			Piranha piranha = Piranha.random();
+		for (Mob piranha : level.createdMobs(this)) {
 			do {
 				piranha.pos = level.pointToCell(random());
 			} while (level.map[piranha.pos] != Terrain.WATER|| level.findMob( piranha.pos ) != null);

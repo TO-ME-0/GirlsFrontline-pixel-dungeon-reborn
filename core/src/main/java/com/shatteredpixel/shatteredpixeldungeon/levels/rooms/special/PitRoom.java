@@ -35,6 +35,36 @@ import com.watabou.utils.Random;
 
 public class PitRoom extends SpecialRoom {
 
+	@Override
+	public void createContents( Level level ) {
+		Item mainLoot = null;
+		do {
+			switch (Random.Int(3)){
+				case 0:
+					mainLoot = Generator.random(Generator.Category.RING);
+					break;
+				case 1:
+					mainLoot = Generator.random(Generator.Category.ARTIFACT);
+					break;
+				case 2:
+					mainLoot = Generator.random(Random.oneOf(
+							Generator.Category.WEAPON,
+							Generator.Category.ARMOR));
+					break;
+			}
+		} while ( mainLoot == null || Challenges.isItemBlocked(mainLoot));
+
+		Heap loot = level.createHeap( mainLoot, Heap.Type.SKELETON, Heap.Room.Pit );
+
+		int n = Random.IntRange( 1, 2 );
+		for (int i=0; i < n; i++)
+			loot.drop( prize( level ) );
+		loot.drop( new CrystalKey( Dungeon.depth() ) );
+		loot.setHauntedIfCursed();
+
+		level.addHeapToCreate( loot );
+	}
+
 	@Override //increase min size slightly to prevent tiny 3x3 wraith fights
 	public int minWidth() { return 6; }
 	public int minHeight() { return 6; }
@@ -65,28 +95,7 @@ public class PitRoom extends SpecialRoom {
 		
 		int remains = level.pointToCell(center());
 
-		Item mainLoot = null;
-		do {
-			switch (Random.Int(3)){
-				case 0:
-					mainLoot = Generator.random(Generator.Category.RING);
-					break;
-				case 1:
-					mainLoot = Generator.random(Generator.Category.ARTIFACT);
-					break;
-				case 2:
-					mainLoot = Generator.random(Random.oneOf(
-							Generator.Category.WEAPON,
-							Generator.Category.ARMOR));
-					break;
-			}
-		} while ( mainLoot == null || Challenges.isItemBlocked(mainLoot));
-		level.drop(mainLoot, remains).setHauntedIfCursed().setRoom(Heap.Room.Pit);
-		
-		int n = Random.IntRange( 1, 2 );
-		for (int i=0; i < n; i++)
-			level.drop( prize( level ), remains ).setHauntedIfCursed().setRoom(Heap.Room.Pit);
-		level.drop( new CrystalKey( Dungeon.depth() ), remains ).setType(Heap.Type.SKELETON).setRoom(Heap.Room.Pit);
+		level.placeCreatedHeap( level.createdHeaps(this).get(0), remains );
 	}
 	
 	private static Item prize( Level level ) {

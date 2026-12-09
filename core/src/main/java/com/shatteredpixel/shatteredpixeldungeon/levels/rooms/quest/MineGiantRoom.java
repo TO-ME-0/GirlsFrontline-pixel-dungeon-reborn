@@ -25,6 +25,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.CrystalSpire;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.FungalCore;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollGeomancer;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Blacksmith;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -42,6 +43,22 @@ import java.util.ArrayList;
 public class MineGiantRoom extends CaveRoom {
 
 	@Override
+	public void createContents(Level level) {
+		int type = Blacksmith.Quest.type();
+		if (type == Blacksmith.Quest.CRYSTAL) {
+			CrystalSpire crystalSpire = new CrystalSpire();
+			level.addMobToCreate(crystalSpire);
+		} else if (type == Blacksmith.Quest.GNOLL) {
+			GnollGeomancer geomancer = new GnollGeomancer();
+			Buff.affect(geomancer, GnollGeomancer.RockArmor.class).setShield(50);
+			level.addMobToCreate(geomancer);
+		} else if (type == Blacksmith.Quest.FUNGI) {
+			FungalCore fungalCore = new FungalCore();
+			level.addMobToCreate(fungalCore);
+		}
+	}
+
+	@Override
 	public float[] sizeCatProbs() {
 		return new float[]{0, 0, 1};
 	}
@@ -57,6 +74,8 @@ public class MineGiantRoom extends CaveRoom {
 	public void paint(Level level) {
 		super.paint(level);
 
+		ArrayList<Mob> mobs = level.createdMobs(this);
+
 		if (Blacksmith.Quest.type() == Blacksmith.Quest.CRYSTAL){
 			Painter.fillEllipse(level, this, 3, Terrain.EMPTY);
 
@@ -68,9 +87,9 @@ public class MineGiantRoom extends CaveRoom {
 			}
 
 			Point p = center();
-			CrystalSpire m = new CrystalSpire();
-			m.pos = level.pointToCell(p);
-			level.mobs.add(m);
+			Mob boss = mobs.get(0);
+			boss.pos = level.pointToCell(p);
+			level.mobs.add(boss);
 			Painter.set(level, p, Terrain.EMPTY);
 
 		} else if (Blacksmith.Quest.type() == Blacksmith.Quest.GNOLL){
@@ -117,10 +136,9 @@ public class MineGiantRoom extends CaveRoom {
 			Painter.fillEllipse(level, centerArea, 0, Terrain.MINE_BOULDER);
 			Painter.fill(level, centerArea, 2, Terrain.EMPTY_DECO);
 
-			GnollGeomancer g = new GnollGeomancer();
-			g.pos = level.pointToCell(center);
-			Buff.affect(g, GnollGeomancer.RockArmor.class).setShield(50);
-			level.mobs.add(g);
+			Mob boss = mobs.get(0);
+			boss.pos = level.pointToCell(center);
+			level.mobs.add(boss);
 
 		} else if (Blacksmith.Quest.type() == Blacksmith.Quest.FUNGI){
 			Painter.fillEllipse(level, this, 2, Terrain.HIGH_GRASS);
@@ -131,9 +149,9 @@ public class MineGiantRoom extends CaveRoom {
 			Painter.fillEllipse(level, this, 5, Terrain.GRASS);
 
 			Point p = center();
-			FungalCore m = new FungalCore();
-			m.pos = level.pointToCell(p);
-			level.mobs.add(m);
+			Mob boss = mobs.get(0);
+			boss.pos = level.pointToCell(p);
+			level.mobs.add(boss);
 
 		} else {
 			Painter.fillEllipse(level, this, 3, Terrain.EMPTY);

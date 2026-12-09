@@ -53,6 +53,26 @@ import com.watabou.utils.Random;
 public class MagicalFireRoom extends SpecialRoom {
 
 	@Override
+	public void createContents( Level level ) {
+		boolean honeyPot = Random.Int( 2 ) == 0;
+
+		int n = Random.IntRange( 3, 4 );
+
+		for (int i=0; i < n; i++) {
+			Heap heap;
+			if (honeyPot){
+				heap = level.createHeap( new Honeypot(), Heap.Type.HEAP, Heap.Room.Fire );
+				honeyPot = false;
+			} else {
+				heap = level.createHeap( prize( level ), Heap.Type.HEAP, Heap.Room.Fire );
+			}
+			level.addHeapToCreate( heap );
+		}
+
+		level.addItemToSpawn(new PotionOfFrost());
+	}
+
+	@Override
 	public int minWidth() { return 7; }
 	public int minHeight() { return 7; }
 
@@ -96,23 +116,14 @@ public class MagicalFireRoom extends SpecialRoom {
 
 		Painter.fill(level, behindFire, Terrain.EMPTY_SP);
 
-		boolean honeyPot = Random.Int( 2 ) == 0;
-
-		int n = Random.IntRange( 3, 4 );
-
-		for (int i=0; i < n; i++) {
+		for (Heap heap : level.createdHeaps(this)) {
 			int pos;
 			do {
 				pos = level.pointToCell(behindFire.random(0));
 			} while (level.heaps.get(pos) != null);
-			if (honeyPot){
-				level.drop( new Honeypot(), pos).setRoom(Heap.Room.Fire);
-				honeyPot = false;
-			} else
-				level.drop( prize( level ), pos ).setRoom(Heap.Room.Fire);
+			level.placeCreatedHeap( heap, pos );
 		}
 
-		level.addItemToSpawn(new PotionOfFrost());
 		//解谜房池子事实：本层池子固定加入一瓶冰霜药水，看见房间内部即激活
 		AutoIdentify.tagFloor(new int[]{Dungeon.floorCode(level.levelDepth, level.branch)}, IdentifyKnowledge.Category.POTION,
 				new Class[]{PotionOfFrost.class}, 1, 1, left, top, right, bottom,

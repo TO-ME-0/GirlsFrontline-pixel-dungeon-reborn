@@ -123,7 +123,7 @@ public class SewerLevel extends RegularLevel {
 	
 	@Override
 	protected void createItems() {
-		Ghost.Quest.cur().spawn( this );
+		Ghost.Quest.cur().prepareSpawn( this );
 		if (Dungeon.depth() == 1) {
 			if (SPDSettings.isBirthday())
 				itemsToSpawn.add(new WholeCake(Messages.get(WholeCake.class, "ONWARD"), Messages.get(WholeCake.class, "TO_ME")));
@@ -131,6 +131,12 @@ public class SewerLevel extends RegularLevel {
 				itemsToSpawn.add(new WholeCake("节日蛋糕", SPDSettings.getSpecialDay_Message(), SPDSettings.getSpecialDay_CakeStyle()));
 		}
 		super.createItems();
+	}
+
+	@Override
+	protected void placeMobs() {
+		super.placeMobs();
+		Ghost.Quest.cur().placeSpawn( this );
 	}
 	
 	@Override

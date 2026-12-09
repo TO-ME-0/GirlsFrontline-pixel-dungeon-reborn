@@ -49,6 +49,13 @@ import com.watabou.utils.Reflection;
 
 public class TrapsRoom extends SpecialRoom {
 
+	@Override
+	public void createContents( Level level ) {
+		level.addHeapToCreate( level.createHeap( prize( level ), Heap.Type.CHEST, Heap.Room.Traps ) );
+
+		level.addItemToSpawn( new PotionOfLevitation() );
+	}
+
 	public void paint( Level level ) {
 		 
 		Painter.fill( level, this, Terrain.WALL );
@@ -102,17 +109,17 @@ public class TrapsRoom extends SpecialRoom {
 		}
 		
 		int pos = x + y * level.width();
+		Heap prizeHeap = level.createdHeaps(this).get(0);
 		if (Random.Int( 3 ) == 0) {
 			if (lastRow == Terrain.CHASM) {
 				Painter.set( level, pos, Terrain.EMPTY );
 			}
-			level.drop( prize( level ), pos ).setType(Heap.Type.CHEST).setRoom(Heap.Room.Traps);
+			level.placeCreatedHeap( prizeHeap, pos );
 		} else {
 			Painter.set( level, pos, Terrain.PEDESTAL );
-			level.drop( prize( level ), pos ).setType(Heap.Type.CHEST).setRoom(Heap.Room.Traps);
+			level.placeCreatedHeap( prizeHeap, pos );
 		}
 		
-		level.addItemToSpawn( new PotionOfLevitation() );
 		//解谜房池子事实：本层池子固定加入一瓶浮空药水，看见房间内部即激活
 		AutoIdentify.tagFloor(new int[]{Dungeon.floorCode(level.levelDepth, level.branch)}, IdentifyKnowledge.Category.POTION,
 				new Class[]{PotionOfLevitation.class}, 1, 1, left, top, right, bottom,

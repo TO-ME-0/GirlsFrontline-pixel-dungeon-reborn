@@ -178,7 +178,9 @@ public class CavesBossLevel extends Level {
 	}
 
 	@Override
-	protected void createMobs() {
+	protected void createMobs() {}
+	@Override
+	protected void placeMobs() {
 		for (int i : pylonPositions) {
 			Pylon pylon = new Pylon();
 			pylon.pos = i;
@@ -192,7 +194,9 @@ public class CavesBossLevel extends Level {
 	}
 
 	@Override
-	protected void createItems() {
+	protected void createItems() {}
+	@Override
+	protected void placeItems() {
 		Item item = Bones.get();
 		if (item != null) {
 			int pos;

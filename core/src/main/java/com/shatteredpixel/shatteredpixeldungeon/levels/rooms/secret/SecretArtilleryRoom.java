@@ -22,12 +22,22 @@
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret;
 
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
+import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 
 public class SecretArtilleryRoom extends SecretRoom {
+
+	@Override
+	public void createContents(Level level) {
+		for (int i = 0; i < 3; i++) {
+			Item item = i == 0 ? new Bomb.DoubleBomb() : Generator.randomMissile();
+			level.addHeapToCreate(level.createHeap(item, Heap.Type.HEAP, Heap.Room.NONE));
+		}
+	}
 	
 	@Override
 	public void paint(Level level) {
@@ -36,18 +46,15 @@ public class SecretArtilleryRoom extends SecretRoom {
 		
 		Painter.set(level, center(), Terrain.STATUE_SP);
 		
-		for (int i = 0; i < 3; i++){
+		//从房间预生成表取物品堆落位
+		for (Heap heap : level.createdHeaps(this)) {
 			int itemPos;
 			do{
 				itemPos = level.pointToCell(random());
 			} while ( level.map[itemPos] != Terrain.EMPTY_SP
 					|| level.heaps.get(itemPos) != null);
-			
-			if( i == 0 ){
-				level.drop(new Bomb.DoubleBomb(), itemPos);
-			} else {
-				level.drop(Generator.randomMissile(), itemPos);
-			}
+
+			level.placeCreatedHeap(heap, itemPos);
 		}
 
 		entrance().setHidden();

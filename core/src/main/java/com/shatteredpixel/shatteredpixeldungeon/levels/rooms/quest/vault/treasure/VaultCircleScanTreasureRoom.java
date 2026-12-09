@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest.vault.treasure;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.VaultSentry;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -33,11 +34,37 @@ import com.watabou.utils.Point;
 import com.watabou.utils.Random;
 import com.watabou.utils.Rect;
 
+import java.util.ArrayList;
+
 public class VaultCircleScanTreasureRoom extends VaultTreasureRoom {
+
+	@Override
+	public void createContents( Level level ) {
+		VaultSentry sentry = new VaultSentry();
+		level.addMobToCreate( sentry );
+
+		level.addHeapToCreate( level.createHeap( ((VaultLevel)level).createEquipment(1), Heap.Type.CHEST, Heap.Room.NONE ) );
+
+		Item treasureItem = ((VaultLevel) level).findT2SolveItem();
+		if (treasureItem == null){
+			treasureItem = ((VaultLevel)level).createConsumabe(1);
+		}
+		level.addHeapToCreate( level.createHeap( treasureItem, Heap.Type.HEAP, Heap.Room.NONE ) );
+
+		level.addHeapToCreate( level.createHeap( new DwarfToken(), Heap.Type.HEAP, Heap.Room.NONE ) );
+	}
 
 	@Override
 	public void paint(Level level) {
 		Painter.fill( level, this, Terrain.WALL );
+
+		ArrayList<Mob> mobs = level.createdMobs(this);
+		VaultSentry sentry = (VaultSentry) mobs.get(0);
+
+		ArrayList<Heap> heaps = level.createdHeaps(this);
+		Heap equipment = heaps.get(0);
+		Heap solveItem = heaps.get(1);
+		Heap token = heaps.get(2);
 
 		Painter.fill( level, this, 2, Terrain.EMPTY );
 
@@ -115,7 +142,6 @@ public class VaultCircleScanTreasureRoom extends VaultTreasureRoom {
 		}
 		Painter.fill(level, treasure.left, treasure.top, treasure.width()+1, treasure.height()+1, Terrain.EMPTY_SP);
 
-		VaultSentry sentry = new VaultSentry();
 		sentry.pos = level.pointToCell(c);
 		sentry.scanLength = 4.49f;
 		int w = level.width();
@@ -150,22 +176,17 @@ public class VaultCircleScanTreasureRoom extends VaultTreasureRoom {
 		level.mobs.add(sentry);
 
 		int treasurePos = level.pointToCell(Random.element(treasure.getPoints()));
-		Item treasureItem = ((VaultLevel)level).createEquipment(1);
-		level.drop(treasureItem, treasurePos).type = Heap.Type.CHEST;
-
-		treasureItem = ((VaultLevel) level).findT2SolveItem();
-		if (treasureItem == null){
-			treasureItem = ((VaultLevel)level).createConsumabe(1);
-		}
-		do {
-			treasurePos = level.pointToCell(Random.element(treasure.getPoints()));
-		} while (level.heaps.get(treasurePos) != null);
-		level.drop(treasureItem, treasurePos);
+		level.placeCreatedHeap(equipment, treasurePos);
 
 		do {
 			treasurePos = level.pointToCell(Random.element(treasure.getPoints()));
 		} while (level.heaps.get(treasurePos) != null);
-		level.drop(new DwarfToken(), treasurePos);
+		level.placeCreatedHeap(solveItem, treasurePos);
+
+		do {
+			treasurePos = level.pointToCell(Random.element(treasure.getPoints()));
+		} while (level.heaps.get(treasurePos) != null);
+		level.placeCreatedHeap(token, treasurePos);
 	}
 
 	@Override

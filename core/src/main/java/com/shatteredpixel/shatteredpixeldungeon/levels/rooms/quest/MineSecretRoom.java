@@ -30,7 +30,17 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret.SecretRoom;
 import com.watabou.utils.Random;
 
+import java.util.ArrayList;
+
 public class MineSecretRoom extends SecretRoom {
+
+	@Override
+	public void createContents(Level level) {
+		if (Blacksmith.Quest.type() == Blacksmith.Quest.GNOLL) {
+			Heap darkGold = level.createHeap(new DarkGold().quantity(Random.NormalIntRange(4, 5)), Heap.Type.CHEST, Heap.Room.NONE);
+			level.addHeapToCreate(darkGold);
+		}
+	}
 
 	@Override
 	public int maxWidth() { return 7; }
@@ -48,7 +58,10 @@ public class MineSecretRoom extends SecretRoom {
 			Painter.fill(level, this, 1, Terrain.MINE_CRYSTAL);
 		} else if (Blacksmith.Quest.type() == Blacksmith.Quest.GNOLL) {
 			Painter.fill( level, this, 1, Terrain.EMPTY_SP );
-			level.drop(new DarkGold().quantity(Random.NormalIntRange(4, 5)), level.pointToCell(center())).type = Heap.Type.CHEST;
+			ArrayList<Heap> heaps = level.createdHeaps(this);
+			if (!heaps.isEmpty()) {
+				level.placeCreatedHeap(heaps.get(0), level.pointToCell(center()));
+			}
 			return;
 		} else if (Blacksmith.Quest.type() == Blacksmith.Quest.FUNGI) {
 			Painter.fill(level, this, 1, Terrain.HIGH_GRASS);

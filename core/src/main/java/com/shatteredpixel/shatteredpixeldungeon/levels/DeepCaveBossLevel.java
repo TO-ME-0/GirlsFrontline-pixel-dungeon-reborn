@@ -196,16 +196,11 @@ public class DeepCaveBossLevel extends Level {
     }
 
     @Override
-    protected void createMobs() {
-    }
-
+    protected void createMobs() {}
     @Override
-    public Actor addRespawner() {
-        return null;
-    }
-
+    protected void createItems() {}
     @Override
-    protected void createItems() {
+    protected void placeItems() {
         Item item = Bones.get();
         if (item != null) {
             int pos;
@@ -214,6 +209,11 @@ public class DeepCaveBossLevel extends Level {
             } while (pos == entrance);
             drop( item, pos ).setHauntedIfCursed().type = Heap.Type.REMAINS;
         }
+    }
+
+    @Override
+    public Actor addRespawner() {
+        return null;
     }
 
     @Override

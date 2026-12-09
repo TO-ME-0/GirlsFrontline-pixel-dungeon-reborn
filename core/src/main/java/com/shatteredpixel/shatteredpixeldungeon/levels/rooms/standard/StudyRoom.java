@@ -22,12 +22,15 @@
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard;
 
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
+import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.watabou.utils.Point;
 import com.watabou.utils.Random;
+
+import java.util.ArrayList;
 
 public class StudyRoom extends StandardRoom {
 	
@@ -46,6 +49,19 @@ public class StudyRoom extends StandardRoom {
 		return new float[]{2, 1, 0};
 	}
 	
+	@Override
+	public void createContents(Level level) {
+		Item prize = (Random.Int(2) == 0) ? level.findPrizeItem() : null;
+
+		if (prize == null) {
+			prize = Generator.random( Random.oneOf(
+					Generator.Category.POTION,
+					Generator.Category.SCROLL));
+		}
+
+		level.addHeapToCreate(level.createHeap(prize, Heap.Type.HEAP, Heap.Room.NONE));
+	}
+
 	@Override
 	public void paint(Level level) {
 		Painter.fill( level, this, Terrain.WALL );
@@ -77,15 +93,11 @@ public class StudyRoom extends StandardRoom {
 		
 		Point center = center();
 		Painter.set( level, center, Terrain.PEDESTAL );
-		
-		Item prize = (Random.Int(2) == 0) ? level.findPrizeItem() : null;
-		
-		if (prize != null) {
-			level.drop(prize, (center.x + center.y * level.width()));
-		} else {
-			level.drop(Generator.random( Random.oneOf(
-					Generator.Category.POTION,
-					Generator.Category.SCROLL)), (center.x + center.y * level.width()));
+
+		//从房间预生成表取讲台奖励堆落位
+		ArrayList<Heap> heaps = level.createdHeaps(this);
+		if (!heaps.isEmpty()) {
+			level.placeCreatedHeap(heaps.get(0), center.x + center.y * level.width());
 		}
 	}
 }

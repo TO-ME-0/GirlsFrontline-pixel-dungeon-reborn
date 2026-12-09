@@ -37,7 +37,52 @@ import java.util.ArrayList;
 public class VaultSimpleEnemyTreasureRoom extends VaultRoom {
 
 	@Override
+	public void createContents( Level level ) {
+		//不要 T1 怪，只出 T2+
+		ArrayList<Class<?extends Mob>> toReturn = new ArrayList<>();
+		Mob enemy;
+		boolean valid = true;
+		do {
+			enemy = level.createMob();
+			valid = true;
+			for (Class<?extends Mob> cls : VaultLevel.T1Mobs){
+				if (cls.equals(enemy.getClass())){
+					valid = false;
+					toReturn.add(enemy.getClass());
+				}
+			}
+		} while (!valid);
+		for (Class<?extends Mob> cls : toReturn){
+			((VaultLevel) level).returnMob(cls);
+		}
+
+		int tier = 2;
+		for (Class<?extends Mob> cls : VaultLevel.T2Mobs){
+			if (cls.equals(enemy.getClass())){
+				tier = 2;
+			}
+		}
+		for (Class<?extends Mob> cls : VaultLevel.T3Mobs){
+			if (cls.equals(enemy.getClass())){
+				tier = 3;
+			}
+		}
+		//元素怪特例
+		if (enemy instanceof Elemental){
+			tier = 3;
+		}
+
+		Heap treasure = level.createHeap( ((VaultLevel)level).createEquipment(tier), Heap.Type.CHEST, Heap.Room.NONE );
+		level.addHeapToCreate( treasure );
+		level.addMobToCreate( enemy );
+	}
+
+	@Override
 	public void paint(Level level) {
+
+		//从房间预生成表取用宝箱与怪物
+		Heap treasure = level.createdHeaps(this).get(0);
+		Mob enemy = level.createdMobs(this).get(0);
 
 		Painter.fill( level, this, Terrain.WALL );
 		Painter.fill( level, this, 1 , Terrain.EMPTY );
@@ -79,42 +124,7 @@ public class VaultSimpleEnemyTreasureRoom extends VaultRoom {
 				break;
 		}
 
-		//不要 T1 怪，只出 T2+
-		Mob enemy;
-		ArrayList<Class<?extends Mob>> toReturn = new ArrayList<>();
-		boolean valid = true;
-		do {
-			enemy = level.createMob();
-			valid = true;
-			for (Class<?extends Mob> cls : VaultLevel.T1Mobs){
-				if (cls.equals(enemy.getClass())){
-					valid = false;
-					toReturn.add(enemy.getClass());
-				}
-			}
-		} while (!valid);
-		for (Class<?extends Mob> cls : toReturn){
-			((VaultLevel) level).returnMob(cls);
-		}
-
-		int tier = 2;
-		for (Class<?extends Mob> cls : VaultLevel.T2Mobs){
-			if (cls.equals(enemy.getClass())){
-				tier = 2;
-			}
-		}
-		for (Class<?extends Mob> cls : VaultLevel.T3Mobs){
-			if (cls.equals(enemy.getClass())){
-				tier = 3;
-			}
-		}
-		//元素怪特例
-		if (enemy instanceof Elemental){
-			tier = 3;
-		}
-
-		Item treasure = ((VaultLevel)level).createEquipment(tier);
-		level.drop(treasure, treasurePos).type = Heap.Type.CHEST;
+		level.placeCreatedHeap( treasure, treasurePos );
 
 		for (Door door : connected.values()) {
 			door.set( Door.Type.REGULAR );

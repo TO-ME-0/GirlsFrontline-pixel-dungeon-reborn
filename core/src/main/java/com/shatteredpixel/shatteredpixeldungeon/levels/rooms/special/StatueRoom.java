@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.SksStatue;
 import com.shatteredpixel.shatteredpixeldungeon.items.keys.IronKey;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
@@ -30,6 +31,13 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.watabou.utils.Point;
 
 public class StatueRoom extends SpecialRoom {
+
+	@Override
+	public void createContents( Level level ) {
+		level.addMobToCreate( SksStatue.random() );
+
+		level.addItemToSpawn( new IronKey( Dungeon.depth() ) );
+	}
 
 	public void paint( Level level ) {
 
@@ -43,7 +51,6 @@ public class StatueRoom extends SpecialRoom {
 		Door door = entrance();
 		
 		door.set( Door.Type.LOCKED );
-		level.addItemToSpawn( new IronKey( Dungeon.depth() ) );
 		
 		if (door.x == left) {
 			
@@ -67,7 +74,7 @@ public class StatueRoom extends SpecialRoom {
 			
 		}
 		
-		SksStatue statue = SksStatue.random();
+		Mob statue = level.createdMobs(this).get(0);
 		statue.pos = cx + cy * level.width();
 		level.mobs.add( statue );
 	}

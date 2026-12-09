@@ -134,6 +134,16 @@ public class VaultFinalRoom extends SpecialRoom {
 	private Point lockedDoor;
 
 	@Override
+	public void createContents( Level level ) {
+		level.addHeapToCreate( level.createHeap( new ImpStatue(), Heap.Type.HEAP, Heap.Room.NONE ) );
+
+		for (Item i : Imp.Quest.cur().rewardOptions){
+			if (i == null) continue;
+			level.addHeapToCreate( level.createHeap( i, Heap.Type.HEAP, Heap.Room.NONE ) );
+		}
+	}
+
+	@Override
 	public void paint(Level level) {
 		Painter.fill( level, this, Terrain.WALL );
 		Painter.fillEllipse( level, this, 5, Terrain.EMPTY_SP );
@@ -222,14 +232,17 @@ public class VaultFinalRoom extends SpecialRoom {
 			Painter.set(level, cell, Terrain.PEDESTAL);
 		}
 
+		//从房间预生成表取用；索引 0 为小恶魔雕像，其后为最终奖励
+		ArrayList<Heap> createdHeaps = level.createdHeaps(this);
 		//小恶魔雕像永远放中央
-		level.drop(new ImpStatue(), treasureSpots.remove(3));
+		level.placeCreatedHeap( createdHeaps.get(0), treasureSpots.remove(3) );
 
 		Random.shuffle(treasureSpots);
 
 		//基座只有 6 个：只摆最终奖励（rewardOptions 恒为 6 件），外围装备由各房间自行装载，不能当作最终奖励摆出
-		for (Item i : Imp.Quest.cur().rewardOptions){
-			level.drop(i, treasureSpots.remove(0));
+		for (int i = 1; i < createdHeaps.size(); i++){
+			if (treasureSpots.isEmpty()) break;
+			level.placeCreatedHeap( createdHeaps.get(i), treasureSpots.remove(0) );
 		}
 		//清空统一在 VaultLevel.build() 收尾：本房间的 paint 顺序不保证最后，
 		//在这里 clear 会提前抹掉其他房间尚未装载的奖励/装备

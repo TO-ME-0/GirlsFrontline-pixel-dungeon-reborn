@@ -333,14 +333,14 @@ public class Ghost extends NPC {
 			}
 		}
 		
-		public void spawn( SewerLevel level ) {
+		public Ghost pendingGhost;
+
+		//预生成：只决定是否出现并创建实例，不依赖地图/坐标
+		public void prepareSpawn( SewerLevel level ) {
 			if (!spawned && Dungeon.depth() > 1 && Random.Int( 5 - Dungeon.depth() ) == 0) {
 
-				Ghost ghost = new Ghost();
-				do {
-					ghost.pos = level.randomRespawnCell( ghost );
-				} while (ghost.pos == -1);
-				level.mobs.add( ghost );
+				pendingGhost = new Ghost();
+				level.addMobToCreate(pendingGhost);
 
 				spawned = true;
 				//dungeon depth determines type of quest.
@@ -355,6 +355,23 @@ public class Ghost extends NPC {
 				genReward();
 
 			}
+		}
+
+		//落位：build 之后才能确定坐标
+		public void placeSpawn( SewerLevel level ) {
+			if (pendingGhost != null) {
+				do {
+					pendingGhost.pos = level.randomRespawnCell( pendingGhost );
+				} while (pendingGhost.pos == -1);
+				level.mobs.add( pendingGhost );
+
+				pendingGhost = null;
+			}
+		}
+
+		public void spawn( SewerLevel level ) {
+			prepareSpawn( level );
+			placeSpawn( level );
 		}
 
 		//任务奖励预生成：以独立子种子在存档创建（init）时定型奖励，不消耗主随机流，

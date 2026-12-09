@@ -168,59 +168,64 @@ public class MiningLevel extends CavesLevel {
 	}
 
 	//mod 的 Bones.get() 返回单个 Item（3.3.8 返回列表）
+	private final ArrayList<Heap> miningHeaps = new ArrayList<>();
+
 	@Override
 	protected void createItems() {
+		miningHeaps.clear();
+
 		try (Rng.Scope s = Rng.nextSubstream()) {
 			Item bonesItem = Bones.get();
 			if (bonesItem != null) {
-				int cell = randomDropCell();
-				if (map[cell] == Terrain.HIGH_GRASS || map[cell] == Terrain.FURROWED_GRASS) {
-					map[cell] = Terrain.GRASS;
-					losBlocking[cell] = false;
-				}
-				drop(bonesItem, cell).setHauntedIfCursed().type = Heap.Type.REMAINS;
+				Heap heap = createHeap(bonesItem, Heap.Type.REMAINS, Heap.Room.NONE);
+				heap.setHauntedIfCursed();
+				addMiningHeap(heap);
 			}
 		}
 
 		try (Rng.Scope s = Rng.nextSubstream()) {
-			int cell = randomDropCell();
-			if (map[cell] == Terrain.HIGH_GRASS || map[cell] == Terrain.FURROWED_GRASS) {
-				map[cell] = Terrain.GRASS;
-				losBlocking[cell] = false;
-			}
-			drop( Generator.randomUsingDefaults(Generator.Category.FOOD), cell );
+			addMiningHeap(createHeap(Generator.randomUsingDefaults(Generator.Category.FOOD), Heap.Type.HEAP, Heap.Room.NONE));
 		}
 		try (Rng.Scope s = Rng.nextSubstream()) {
 			if (Blacksmith.Quest.type() == Blacksmith.Quest.GNOLL){
-			//豺狼人分支额外放一份口粮
-				int cell = randomDropCell();
-				if (map[cell] == Terrain.HIGH_GRASS || map[cell] == Terrain.FURROWED_GRASS) {
-					map[cell] = Terrain.GRASS;
-					losBlocking[cell] = false;
-				}
-				drop( Generator.randomUsingDefaults(Generator.Category.FOOD), cell );
+				//豺狼人分支额外放一份口粮
+				addMiningHeap(createHeap(Generator.randomUsingDefaults(Generator.Category.FOOD), Heap.Type.HEAP, Heap.Room.NONE));
 			}
 		}
 		try (Rng.Scope s = Rng.nextSubstream()) {
 			if (Dungeon.isChallenged(Challenges.DARKNESS)){
-				int cell = randomDropCell();
-				if (map[cell] == Terrain.HIGH_GRASS || map[cell] == Terrain.FURROWED_GRASS) {
-					map[cell] = Terrain.GRASS;
-					losBlocking[cell] = false;
-				}
-				drop( new Torch(), cell );
+				addMiningHeap(createHeap(new Torch(), Heap.Type.HEAP, Heap.Room.NONE));
 			}
 		}
 		try (Rng.Scope s = Rng.nextSubstream()) {
 			for (int i = 0; i < CrackedSpyglass.extraLootChance(); i++) {
-				int cell = randomDropCell();
-				if (map[cell] == Terrain.HIGH_GRASS || map[cell] == Terrain.FURROWED_GRASS) {
-					map[cell] = Terrain.GRASS;
-					losBlocking[cell] = false;
-				}
-				drop(Generator.randomUsingDefaults(), cell).setRoom(Heap.Room.Glass).opacityReroll();
+				Heap heap = createHeap(Generator.randomUsingDefaults(), Heap.Type.HEAP, Heap.Room.Glass);
+				heap.opacityReroll();
+				addMiningHeap(heap);
 			}
 		}
+	}
+
+	private void addMiningHeap(Heap heap){
+		miningHeaps.add(heap);
+		addHeapToCreate(heap);
+	}
+
+	@Override
+	protected void placeItems() {
+		for (Heap heap : miningHeaps) {
+			int cell;
+			try (Rng.Scope s = Rng.nextSubstream()) {
+				cell = randomDropCell();
+			}
+			if (cell < 0) continue;
+			if (map[cell] == Terrain.HIGH_GRASS || map[cell] == Terrain.FURROWED_GRASS) {
+				map[cell] = Terrain.GRASS;
+				losBlocking[cell] = false;
+			}
+			placeCreatedHeap(heap, cell);
+		}
+		miningHeaps.clear();
 	}
 
 	@Override

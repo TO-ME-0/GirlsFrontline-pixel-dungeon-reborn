@@ -24,6 +24,8 @@ package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest.vault;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.Torch;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.VaultBeacon;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
@@ -43,11 +45,48 @@ import java.util.ArrayList;
 
 public class VaultEntranceRoom extends VaultRoom {
 
+	//预生成槽位元数据：本房间按 [减偏移, 中心, 加偏移] 三槽落位，无物品（无火把）的槽位下标，-1 表示三槽都有
+	private int missingSlot = -1;
+
 	//reborn 的 Point 无静态 distance，本地补欧氏距离（与 4.0 Point.distance 一致）
 	private static float pointDist(Point a, Point b){
 		float dx = a.x - b.x;
 		float dy = a.y - b.y;
 		return (float)Math.sqrt(dx*dx + dy*dy);
+	}
+
+	@Override
+	public void createContents( Level level ) {
+		boolean addTorch = Dungeon.isChallenged(Challenges.DARKNESS);
+		Item[] items = new Item[3];
+		int torchSlot;
+		switch (Random.Int(3)){
+			case 0:
+				items[0] = addTorch ? new Torch() : null;
+				items[1] = new VaultBeacon();
+				items[2] = new VaultBeacon();
+				torchSlot = 0;
+				break;
+			case 1:
+				items[0] = new VaultBeacon();
+				items[1] = addTorch ? new Torch() : null;
+				items[2] = new VaultBeacon();
+				torchSlot = 1;
+				break;
+			case 2: default:
+				items[0] = new VaultBeacon();
+				items[1] = new VaultBeacon();
+				items[2] = addTorch ? new Torch() : null;
+				torchSlot = 2;
+				break;
+		}
+		missingSlot = addTorch ? -1 : torchSlot;
+
+		for (Item item : items){
+			if (item != null){
+				level.addHeapToCreate( level.createHeap( item, Heap.Type.HEAP, Heap.Room.NONE ) );
+			}
+		}
 	}
 
 	@Override
@@ -122,23 +161,18 @@ public class VaultEntranceRoom extends VaultRoom {
 			ofs = level.width();
 		}
 
-		boolean addTorch = Dungeon.isChallenged(Challenges.DARKNESS);
-		switch (Random.Int(3)){
-			case 0:
-				if (addTorch) level.drop(new Torch(), level.pointToCell(furthest)-ofs);
-				level.drop(new VaultBeacon(), level.pointToCell(furthest));
-				level.drop(new VaultBeacon(), level.pointToCell(furthest)+ofs);
-				break;
-			case 1:
-				level.drop(new VaultBeacon(), level.pointToCell(furthest)-ofs);
-				if (addTorch) level.drop(new Torch(), level.pointToCell(furthest));
-				level.drop(new VaultBeacon(), level.pointToCell(furthest)+ofs);
-				break;
-			case 2:
-				level.drop(new VaultBeacon(), level.pointToCell(furthest)-ofs);
-				level.drop(new VaultBeacon(), level.pointToCell(furthest));
-				if (addTorch)level.drop(new Torch(), level.pointToCell(furthest)+ofs);
-				break;
+		int centerCell = level.pointToCell(furthest);
+		//从房间预生成表取用；跳过无物品的空槽，保持原三槽落位
+		ArrayList<Heap> entranceHeaps = level.createdHeaps(this);
+		int slot = 0;
+		for (Heap heap : entranceHeaps){
+			while (slot == missingSlot) slot++;
+			if (slot > 2) break;
+			int cell = centerCell;
+			if (slot == 0) cell = centerCell - ofs;
+			else if (slot == 2) cell = centerCell + ofs;
+			level.placeCreatedHeap( heap, cell );
+			slot++;
 		}
 
 		int entrance;

@@ -25,6 +25,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DemonSpawner;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
@@ -35,6 +36,12 @@ import com.watabou.noosa.Tilemap;
 import com.watabou.utils.Point;
 
 public class DemonSpawnerRoom extends SpecialRoom {
+
+	@Override
+	public void createContents( Level level ) {
+		level.addMobToCreate( new DemonSpawner() );
+	}
+
 	@Override
 	public void paint(Level level) {
 
@@ -48,7 +55,7 @@ public class DemonSpawnerRoom extends SpecialRoom {
 		Door door = entrance();
 		door.set(Door.Type.UNLOCKED);
 
-		DemonSpawner spawner = new DemonSpawner();
+		Mob spawner = level.createdMobs(this).get(0);
 		spawner.pos = cx + cy * level.width();
 		level.mobs.add( spawner );
 

@@ -12,9 +12,6 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.triggers.Teleporter;
 import com.watabou.noosa.audio.Music;
 import com.watabou.utils.Bundle;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-
 public class LastShopLevel extends Level {
     {
         color1 = 0x4b6636;
@@ -26,15 +23,6 @@ public class LastShopLevel extends Level {
     public static final int entrance = 40*WIDTH+31;
     public static final int exit = 4*WIDTH+4;
     private static final int center = 21*WIDTH+16;
-    private static final ArrayList<Integer> TradeItem = new ArrayList<>(Arrays.asList(
-            18*WIDTH+13,18*WIDTH+14,18*WIDTH+15,18*WIDTH+16,18*WIDTH+17,18*WIDTH+18,18*WIDTH+19,
-            19*WIDTH+19,20*WIDTH+19,21*WIDTH+19,22*WIDTH+19,23*WIDTH+19,24*WIDTH+19,24*WIDTH+18,
-            24*WIDTH+17,24*WIDTH+16,24*WIDTH+15,24*WIDTH+14,24*WIDTH+13,23*WIDTH+13,22*WIDTH+13,
-            21*WIDTH+13,20*WIDTH+13,19*WIDTH+13,19*WIDTH+14,19*WIDTH+15,19*WIDTH+16,19*WIDTH+17,
-            19*WIDTH+18,20*WIDTH+18,21*WIDTH+18,22*WIDTH+18,23*WIDTH+18,23*WIDTH+17,23*WIDTH+16,
-            23*WIDTH+15,23*WIDTH+14,22*WIDTH+14,21*WIDTH+14,20*WIDTH+14,20*WIDTH+15,20*WIDTH+16,
-            20*WIDTH+17,21*WIDTH+17,22*WIDTH+17,22*WIDTH+16,22*WIDTH+15,21*WIDTH+15
-            ));
     private final NoelShopRoom Keeper = new NoelShopRoom();
     private boolean open = false;
 
@@ -62,10 +50,6 @@ public class LastShopLevel extends Level {
         placeTrigger(new Teleporter().create(entrance, -2, 25));
         buildFlagMaps();
         cleanWalls();
-        if (NoelShopRoom.openShop()){
-            Keeper.PlaceShop(this,center,TradeItem);
-            open = true;
-        }
         return true;
     }
 
@@ -86,7 +70,7 @@ public class LastShopLevel extends Level {
         super.restoreFromBundle( bundle );
         open = bundle.getBoolean( OPEN_SHOP );
         if (!open&&NoelShopRoom.openShop()){
-            Keeper.PlaceShopRandom(this, center,TradeItem);
+            Keeper.placeShop(this, center, 3);
             open = true;
         }
     }
@@ -96,16 +80,22 @@ public class LastShopLevel extends Level {
     }
 
     @Override
-    protected void createMobs() {
+    protected void createMobs() {}
+    @Override
+    protected void createItems() {
+    }
+    @Override
+    protected void placeItems() {
+        //Keeper 商店依赖已建好的地图与坐标，必须放到 build 之后
+        if (NoelShopRoom.openShop() && !open) {
+            Keeper.placeShop(this, center, 3);
+            open = true;
+        }
     }
 
     @Override
     public Actor addRespawner() {
         return null;
-    }
-
-    @Override
-    protected void createItems() {
     }
 
     // 地形类型常量

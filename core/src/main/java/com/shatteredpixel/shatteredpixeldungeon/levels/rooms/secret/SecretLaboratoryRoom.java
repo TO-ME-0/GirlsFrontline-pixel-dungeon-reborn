@@ -49,6 +49,29 @@ import com.watabou.utils.Reflection;
 import java.util.HashMap;
 
 public class SecretLaboratoryRoom extends SecretRoom {
+
+	@Override
+	public void createContents( Level level ) {
+		//预生成表顺序：先 2 个能量水晶，再 n 瓶药水
+		for (int i = 0; i < 2; i++) {
+			level.addHeapToCreate( level.createHeap( new EnergyCrystal().random(), Heap.Type.HEAP, Heap.Room.NONE ) );
+		}
+
+		int n = Random.IntRange( 2, 3 );
+		HashMap<Class<? extends Potion>, Float> chances = new HashMap<>(potionChances);
+		for (int i=0; i < n; i++) {
+			Class<?extends Potion> potionCls = Random.chances(chances);
+			chances.put(potionCls, 0f);
+			//异晶簇饰品：概率将药水升级为奇异药水（实现见 ExoticCrystals）
+			if (ExoticPotion.regToExo.containsKey(potionCls)){
+				if (Random.Float() < ExoticCrystals.consumableExoticChance()){
+					potionCls = ExoticPotion.regToExo.get(potionCls);
+				}
+			}
+
+			level.addHeapToCreate( level.createHeap( Reflection.newInstance(potionCls), Heap.Type.HEAP, Heap.Room.Secret_Laboratory ) );
+		}
+	}
 	
 	private static HashMap<Class<? extends Potion>, Float> potionChances = new HashMap<>();
 	static{
@@ -77,33 +100,13 @@ public class SecretLaboratoryRoom extends SecretRoom {
 
 		Blob.seed( pot.x + level.width() * pot.y, 1, Alchemy.class, level, false );
 
-		int pos;
-		do {
-			pos = level.pointToCell(random());
-		} while (level.map[pos] != Terrain.EMPTY_SP || level.heaps.get( pos ) != null);
-		level.drop( new EnergyCrystal().random(), pos );
-
-		do {
-			pos = level.pointToCell(random());
-		} while (level.map[pos] != Terrain.EMPTY_SP || level.heaps.get( pos ) != null);
-		level.drop( new EnergyCrystal().random(), pos );
-
-		int n = Random.IntRange( 2, 3 );
-		HashMap<Class<? extends Potion>, Float> chances = new HashMap<>(potionChances);
-		for (int i=0; i < n; i++) {
+		//从房间预生成表取用：水晶在前、药水在后，顺序与原落位顺序一致
+		for (Heap heap : level.createdHeaps(this)) {
+			int pos;
 			do {
 				pos = level.pointToCell(random());
 			} while (level.map[pos] != Terrain.EMPTY_SP || level.heaps.get( pos ) != null);
-			
-			Class<?extends Potion> potionCls = Random.chances(chances);
-			chances.put(potionCls, 0f);
-			//异晶簇饰品：概率将药水升级为奇异药水（实现见 ExoticCrystals）
-			if (ExoticPotion.regToExo.containsKey(potionCls)){
-				if (Random.Float() < ExoticCrystals.consumableExoticChance()){
-					potionCls = ExoticPotion.regToExo.get(potionCls);
-				}
-			}
-			level.drop( Reflection.newInstance(potionCls), pos ).setRoom(Heap.Room.Secret_Laboratory);
+			level.placeCreatedHeap( heap, pos );
 		}
 		
 	}

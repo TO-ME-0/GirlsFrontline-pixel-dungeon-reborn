@@ -127,10 +127,12 @@ public class VaultLevel extends CityLevel {
 	}
 
 	@Override
-	protected boolean build() {
-		//Level.create 用同一实例重试 build，本轮必须从预生成池头重新切循环；
-		//否则 equipCyclesUsed 跨轮累加，第 2 轮必然越界（tier0 每轮固定 4 次请求，容量仅 6）。
-		//房间在 paint 期也会调用 createEquipment，故归零必须放在整轮入口而非只包住下面 4 次
+	protected void createRooms() {
+		super.createRooms();
+
+		//预生成阶段一次性装载本层固定战利品：必须在房间 createContents 之前完成，
+		//保证装备池的发放顺序与原实现（先 4 件 tier0，再房间内额外装备）一致。
+		//build 重试不会重复装载（createRooms 只执行一次）。
 		Arrays.fill(equipmentLoot, null);
 		Arrays.fill(equipCyclesUsed, 0);
 		higherTierIdx = 0;
@@ -148,11 +150,13 @@ public class VaultLevel extends CityLevel {
 		addItemToSpawn(Generator.randomUsingDefaults(Generator.Category.FOOD));
 		addItemToSpawn(Generator.randomUsingDefaults(Generator.Category.FOOD));
 		addItemToSpawn(Generator.randomUsingDefaults(Generator.Category.FOOD));
+	}
 
+	@Override
+	protected boolean build() {
 		boolean built = super.build();
 		//清空点只能在整层 build/paint 成功之后：RegularLevel 会对 initRooms 做 Random.shuffle，
-		//奖励房不保证最后 paint，故不能像 VaultFinalRoom 那样在房间里清理；
-		//build 失败会被 Level.create 重试，此时必须保留整表以便下一轮继续装载
+		//奖励房不保证最后 paint，故不能像 VaultFinalRoom 那样在房间里清理
 		if (built){
 			Imp.Quest.cur().rewardOptions.clear();
 			for (ArrayList<Item> list : Imp.Quest.cur().vaultEquipOptions) list.clear();
@@ -653,47 +657,77 @@ public class VaultLevel extends CityLevel {
 		return null;
 	}
 
+	private final ArrayList<Item> vaultExtras = new ArrayList<>();
+
+	//额外治疗药水：上游 v4.0.x 保证入口相邻房间里几乎必有一瓶，落点依赖地形，故在落位阶段决定
+	private Item entrancePotion;
+
 	@Override
 	protected void createItems() {
-		//复制自 super.createItems
-		for (Item item : itemsToSpawn) {
-			int cell = randomDropCell();
-			drop( item, cell ).type = Heap.Type.HEAP;
-			if (map[cell] == Terrain.HIGH_GRASS || map[cell] == Terrain.FURROWED_GRASS) {
-				map[cell] = Terrain.GRASS;
-				losBlocking[cell] = false;
-			}
-		}
-
+		vaultExtras.clear();
 		//若开启“深入黑暗”挑战则额外生成 2 支火把。用独立随机种子避免影响楼层生成的其他部分
 		if (Dungeon.isChallenged(Challenges.DARKNESS)){
 			try (Rng.Scope s = Rng.nextSubstream()) {
 				for (int i = 0; i < 2; i++){
-					int cell = randomDropCell();
-					drop( new Torch(), cell ).type = Heap.Type.HEAP;
-					if (map[cell] == Terrain.HIGH_GRASS || map[cell] == Terrain.FURROWED_GRASS) {
-						map[cell] = Terrain.GRASS;
-						losBlocking[cell] = false;
-					}
+					vaultExtras.add( new Torch() );
 				}
 			}
 		}
 
-		//generate one extra healing potion that is (almost)guaranteed to be in a room adjacent to the entrance
-		int tries = 1000;
-		int cell;
-		Room r;
-		do {
-			cell = randomDropCell();
-			r = room(cell);
-			tries--;
-		} while (!r.connected.containsKey(roomEntrance) && tries > 0);
-		drop( new PotionOfHealing(), cell ).type = Heap.Type.HEAP;
+		//额外治疗药水：登记进 itemsToSpawn，查种侧可直接读到（materializeForSearch 会投影成堆）
+		entrancePotion = new PotionOfHealing();
+		addItemToSpawn(entrancePotion);
+	}
+
+	@Override
+	protected void placeItems() {
+		//额外治疗药水先落位：此时怪物已放置，randomDropCell 会避开它们；
+		//尽量选与入口相邻的房间，连续失败则退回最后一个落点（与原版一致）
+		if (entrancePotion != null) {
+			itemsToSpawn.remove(entrancePotion);
+			int cell;
+			try (Rng.Scope s = Rng.nextSubstream()) {
+				int tries = 1000;
+				do {
+					cell = randomDropCell();
+					tries--;
+				} while (cell >= 0 && tries > 0 && !room(cell).connected.containsKey(roomEntrance));
+			}
+			if (cell >= 0) {
+				drop(entrancePotion, cell).type = Heap.Type.HEAP;
+				clearGrassForVault(cell);
+			}
+			entrancePotion = null;
+		}
+		//itemsToSpawn 中已包含 build 阶段追加的装备/消耗品
+		for (Item item : itemsToSpawn) {
+			int cell;
+			try (Rng.Scope s = Rng.nextSubstream()) {
+				cell = randomDropCell();
+			}
+			if (cell < 0) continue;
+			drop( item, cell ).type = Heap.Type.HEAP;
+			clearGrassForVault(cell);
+		}
+		itemsToSpawn.clear();
+
+		for (Item item : vaultExtras) {
+			int cell;
+			try (Rng.Scope s = Rng.nextSubstream()) {
+				cell = randomDropCell();
+			}
+			if (cell < 0) continue;
+			drop( item, cell ).type = Heap.Type.HEAP;
+			clearGrassForVault(cell);
+		}
+		vaultExtras.clear();
+	}
+
+	private void clearGrassForVault(int cell){
 		if (map[cell] == Terrain.HIGH_GRASS || map[cell] == Terrain.FURROWED_GRASS) {
 			map[cell] = Terrain.GRASS;
 			losBlocking[cell] = false;
 		}
-
 	}
 
 	@Override

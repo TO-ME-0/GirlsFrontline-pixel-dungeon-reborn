@@ -39,22 +39,10 @@ import com.watabou.utils.Random;
 
 public class LibraryRoom extends SpecialRoom {
 
-	public void paint( Level level ) {
-		
-		Painter.fill( level, this, Terrain.WALL );
-		Painter.fill( level, this, 1, Terrain.EMPTY_SP );
-		
-		Door entrance = entrance();
-		
-		Painter.fill( level, left + 1, top+1, width() - 2, 1 , Terrain.BOOKSHELF );
-		Painter.drawInside(level, this, entrance, 1, Terrain.EMPTY_SP );
-		
+	@Override
+	public void createContents( Level level ) {
 		int n = Random.NormalIntRange( 1, 3 );
 		for (int i=0; i < n; i++) {
-			int pos;
-			do {
-				pos = level.pointToCell(random());
-			} while (level.map[pos] != Terrain.EMPTY_SP || level.heaps.get( pos ) != null);
 			Item item;
 			if (i == 0) {
 				item = Random.Int(2) == 0 ? new ScrollOfIdentify() : new ScrollOfRemoveCurse();
@@ -66,19 +54,37 @@ public class LibraryRoom extends SpecialRoom {
 			} else {
 				item = prize( level );
 			}
-			level.drop( item, pos ).setRoom(Heap.Room.Library);
+			Heap heap = level.createHeap( item, Heap.Type.HEAP, Heap.Room.Library );
+			level.addHeapToCreate( heap );
+		}
+
+		level.addItemToSpawn( new IronKey( Dungeon.depth() ) );
+	}
+
+	public void paint( Level level ) {
+		
+		Painter.fill( level, this, Terrain.WALL );
+		Painter.fill( level, this, 1, Terrain.EMPTY_SP );
+		
+		Door entrance = entrance();
+		
+		Painter.fill( level, left + 1, top+1, width() - 2, 1 , Terrain.BOOKSHELF );
+		Painter.drawInside(level, this, entrance, 1, Terrain.EMPTY_SP );
+		
+		for (Heap heap : level.createdHeaps(this)) {
+			int pos;
+			do {
+				pos = level.pointToCell(random());
+			} while (level.map[pos] != Terrain.EMPTY_SP || level.heaps.get( pos ) != null);
+			level.placeCreatedHeap( heap, pos );
 		}
 		
 		entrance.set( Door.Type.LOCKED );
-		
-		level.addItemToSpawn( new IronKey( Dungeon.depth() ) );
 	}
 	
 	private static Item prize( Level level ) {
 		
-		//催化剂生成暂关闭（概率 0），保留代码待后续启用
-		float catalystChance = 0f;
-		Item prize = catalystChance > 0f ? level.findPrizeItem( TrinketCatalyst.class ) : null;
+		Item prize = level.findPrizeItem( TrinketCatalyst.class );
 		if (prize == null){
 			prize = level.findPrizeItem( Scroll.class );
 			if (prize == null) {

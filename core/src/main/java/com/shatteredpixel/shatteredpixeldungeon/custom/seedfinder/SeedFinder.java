@@ -605,10 +605,21 @@ public abstract class SeedFinder implements Runnable {
                                     else
                                         continue;
                                 }
+                        for (Heap h : l.heapsCreating)
+                            for (Item item : h.items)
+                                if (tryMatch(reward, item, itemsFound)) {
+                                    if (++foundCount == n)
+                                        return true;
+                                    else
+                                        continue;
+                                }
                         return false;
                     }
                     ArrayList<Item> rewards = new ArrayList<>();
                     for (Heap h : l.heaps.values())
+                        for (Item item : h.items)
+                            rewards.add(item);
+                    for (Heap h : l.heapsCreating)
                         for (Item item : h.items)
                             rewards.add(item);
                     //避免优先匹配低等级物品。
@@ -646,9 +657,30 @@ public abstract class SeedFinder implements Runnable {
                 for (Item item : h.items)
                     if (tryMatch(item, itemsFound) && ++foundCount == n)
                         return true;
+            for (Heap h : l.heapsCreating)
+                for (Item item : h.items)
+                    if (tryMatch(item, itemsFound) && ++foundCount == n)
+                        return true;
 
             // 怪物掉落：直接取物，不包装 Heap
             for (Mob m : l.mobs) {
+                if (m.getClass() == ArmoredStatue.class) {
+                    if (tryMatch(((ArmoredStatue) m).armor(), itemsFound) && ++foundCount == n)
+                        return true;
+                    if (tryMatch(((ArmoredStatue) m).weapon(), itemsFound) && ++foundCount == n)
+                        return true;
+                }
+                else if (m.getClass() == SksStatue.class) {
+                    if (tryMatch(((SksStatue) m).weapon(), itemsFound) && ++foundCount == n)
+                        return true;
+                }
+                else if (m instanceof Mimic) {
+                    for (Item item : ((Mimic) m).items)
+                        if (tryMatch(item, itemsFound) && ++foundCount == n)
+                            return true;
+                }
+            }
+            for (Mob m : l.mobsCreating) {
                 if (m.getClass() == ArmoredStatue.class) {
                     if (tryMatch(((ArmoredStatue) m).armor(), itemsFound) && ++foundCount == n)
                         return true;
@@ -735,32 +767,39 @@ public abstract class SeedFinder implements Runnable {
     private ArrayList<Heap> getMobDrops(Level l) {
         ArrayList<Heap> heaps = new ArrayList<>();
         for (Mob m : l.mobs) {
-            if (m.getClass() == SksStatue.class) {
-                Heap h = new Heap();
-                h.items = new LinkedList<>();
-                h.items.add(((SksStatue) m).weapon().identify());
-                h.type = Type.HEAP;
-                heaps.add(h);
-            } else if (m.getClass() == ArmoredStatue.class) {
-                Heap h = new Heap();
-                h.items = new LinkedList<>();
-                h.items.add(((ArmoredStatue) m).armor().identify());
-                h.items.add(((ArmoredStatue) m).weapon().identify());
-                h.type = Type.HEAP;
-                heaps.add(h);
-            } else if (m instanceof Mimic) {
-                Heap h = new Heap();
-                h.items = new LinkedList<>();
-                for (Item item : ((Mimic) m).items)
-                    h.items.add(item.identify());
-                if (m.getClass() == GoldenMimic.class) h.type = Type.GOLDEN_MIMIC;
-                else if (m.getClass() == CrystalMimic.class) h.type = Type.CRYSTAL_MIMIC;
-                else if (m.getClass() == EbonyMimic.class) h.type = Type.EBOLE_MIMIC;
-                else h.type = Type.MIMIC;
-                heaps.add(h);
-            }
+            addMobDrop(m, heaps);
+        }
+        for (Mob m : l.mobsCreating) {
+            addMobDrop(m, heaps);
         }
         return heaps;
+    }
+
+    private void addMobDrop(Mob m, ArrayList<Heap> heaps) {
+        if (m.getClass() == SksStatue.class) {
+            Heap h = new Heap();
+            h.items = new LinkedList<>();
+            h.items.add(((SksStatue) m).weapon().identify());
+            h.type = Type.HEAP;
+            heaps.add(h);
+        } else if (m.getClass() == ArmoredStatue.class) {
+            Heap h = new Heap();
+            h.items = new LinkedList<>();
+            h.items.add(((ArmoredStatue) m).armor().identify());
+            h.items.add(((ArmoredStatue) m).weapon().identify());
+            h.type = Type.HEAP;
+            heaps.add(h);
+        } else if (m instanceof Mimic) {
+            Heap h = new Heap();
+            h.items = new LinkedList<>();
+            for (Item item : ((Mimic) m).items)
+                h.items.add(item.identify());
+            if (m.getClass() == GoldenMimic.class) h.type = Type.GOLDEN_MIMIC;
+            else if (m.getClass() == CrystalMimic.class) h.type = Type.CRYSTAL_MIMIC;
+            else if (m.getClass() == EbonyMimic.class) h.type = Type.EBOLE_MIMIC;
+            else h.type = Type.MIMIC;
+            heaps.add(h);
+        }
     }
 
     protected String logSeedItems(long seed) {
@@ -810,11 +849,15 @@ public abstract class SeedFinder implements Runnable {
                     if (trinket.isInstance(lastTrinketSequence.get(i)))
                         Reflection.newInstance(trinket).upgrade(3).collect();
                 }
-            else if (cl == CityBossLevel.class)
-                ((CityBossLevel) l).spawnShop();
+            else if (cl == CityBossLevel.class) {
+                //商店商品已在 createRoomContents 预生成并登记到 heapsCreating
+            }
 
             // 地面物品
             for (Heap h : l.heaps.valueList())
+                for (Item item : h.items)
+                    fd.heapItems.add(new HeapItem(item, h));
+            for (Heap h : l.heapsCreating)
                 for (Item item : h.items)
                     fd.heapItems.add(new HeapItem(item, h));
 

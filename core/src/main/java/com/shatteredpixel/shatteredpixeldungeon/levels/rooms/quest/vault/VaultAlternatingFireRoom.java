@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest.vault;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -29,7 +30,17 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
 import com.watabou.utils.Point;
 
+import java.util.ArrayList;
+
 public class VaultAlternatingFireRoom extends VaultRoom {
+
+	@Override
+	public void createContents( Level level ) {
+		Item i = ((VaultLevel)level).createEquipment(0);
+		if (i != null){
+			level.addHeapToCreate( level.createHeap( i, Heap.Type.HEAP, Heap.Room.NONE ) );
+		}
+	}
 
 	@Override
 	public void paint(Level level) {
@@ -43,9 +54,10 @@ public class VaultAlternatingFireRoom extends VaultRoom {
 		Point c = center();
 		Painter.set(level, c, Terrain.PEDESTAL);
 
-		Item i = ((VaultLevel)level).createEquipment(0);
-		if (i != null){
-			level.drop( i, level.pointToCell(c) );
+		//从房间预生成表取中央奖励（可选）
+		ArrayList<Heap> heaps = level.createdHeaps(this);
+		if (!heaps.isEmpty()){
+			level.placeCreatedHeap( heaps.get(0), level.pointToCell(c) );
 		}
 
 		int cell;

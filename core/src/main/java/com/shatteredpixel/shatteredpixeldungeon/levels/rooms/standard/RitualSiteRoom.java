@@ -43,6 +43,14 @@ public class RitualSiteRoom extends StandardRoom {
 		return Math.max(super.minHeight(), 5);
 	}
 
+	@Override
+	public void createContents( Level level ) {
+		level.addItemToSpawn(new CeremonialCandle());
+		level.addItemToSpawn(new CeremonialCandle());
+		level.addItemToSpawn(new CeremonialCandle());
+		level.addItemToSpawn(new CeremonialCandle());
+	}
+
 	public void paint( Level level ) {
 
 		for (Door door : connected.values()) {
@@ -59,11 +67,6 @@ public class RitualSiteRoom extends StandardRoom {
 		level.customTiles.add(vis);
 		
 		Painter.fill(level, c.x-1, c.y-1, 3, 3, Terrain.EMPTY_DECO);
-
-		level.addItemToSpawn(new CeremonialCandle());
-		level.addItemToSpawn(new CeremonialCandle());
-		level.addItemToSpawn(new CeremonialCandle());
-		level.addItemToSpawn(new CeremonialCandle());
 
 		CeremonialCandle.ritualPos = c.x + (level.width() * c.y);
 	}

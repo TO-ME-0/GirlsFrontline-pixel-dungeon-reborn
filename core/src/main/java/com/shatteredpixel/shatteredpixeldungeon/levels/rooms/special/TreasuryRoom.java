@@ -23,6 +23,7 @@ package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -34,7 +35,44 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.watabou.utils.Random;
 
+import java.util.ArrayList;
+
 public class TreasuryRoom extends SpecialRoom {
+
+	//预生成表里奖励堆在前、金币堆在后；记录奖励堆数量用于绘制时切分（仅布局元数据）
+	private int rewardCount;
+
+	@Override
+	public void createContents( Level level ) {
+		rewardCount = 0;
+
+		Heap.Type heapType = Random.Int( 2 ) == 0 ? Heap.Type.CHEST : Heap.Type.HEAP;
+
+		int n = Random.IntRange( 2, 3 );
+		for (int i=0; i < n; i++) {
+			Item item = level.findPrizeItem(TrinketCatalyst.class);
+			if (item == null) item = new Gold().random();
+
+			//拟态怪之牙饰品：增加宝箱怪生成概率（实现见 MimicTooth）
+			float mimicChance = 1/5f * MimicTooth.mimicChanceMultiplier();
+			if (heapType == Heap.Type.CHEST && Dungeon.depth() > 1 && Random.Float() < mimicChance){
+				level.addMobToCreate( Mimic.spawnAt(-1, item) );
+			} else {
+				Heap heap = level.createHeap( item, heapType, Heap.Room.NONE );
+				level.addHeapToCreate( heap );
+				rewardCount++;
+			}
+		}
+
+		if (heapType == Heap.Type.HEAP) {
+			for (int i=0; i < 6; i++) {
+				Heap heap = level.createHeap( new Gold( Random.IntRange( 5, 12 ) ), Heap.Type.HEAP, Heap.Room.NONE );
+				level.addHeapToCreate( heap );
+			}
+		}
+
+		level.addItemToSpawn( new IronKey( Dungeon.depth() ) );
+	}
 
 	public void paint( Level level ) {
 		
@@ -43,38 +81,35 @@ public class TreasuryRoom extends SpecialRoom {
 		
 		Painter.set( level, center(), Terrain.STATUE );
 		
-		Heap.Type heapType = Random.Int( 2 ) == 0 ? Heap.Type.CHEST : Heap.Type.HEAP;
-		
-		int n = Random.IntRange( 2, 3 );
-		float catalystChance = 0f; //催化剂生成暂关闭（概率 0），保留代码待后续启用
-		for (int i=0; i < n; i++) {
-			Item item = catalystChance > 0f ? level.findPrizeItem(TrinketCatalyst.class) : null;
-			if (item == null) item = new Gold().random();
+		ArrayList<Heap> heaps = level.createdHeaps(this);
 
+		for (int i = 0; i < rewardCount; i++) {
+			Heap heap = heaps.get(i);
 			int pos;
 			do {
 				pos = level.pointToCell(random());
 			} while (level.map[pos] != Terrain.EMPTY || level.heaps.get( pos ) != null || level.findMob(pos) != null);
-			//拟态怪之牙饰品：增加宝箱怪生成概率（实现见 MimicTooth）
-			float mimicChance = 1/5f * MimicTooth.mimicChanceMultiplier();
-			if (heapType == Heap.Type.CHEST && Dungeon.depth() > 1 && Random.Float() < mimicChance){
-				level.mobs.add(Mimic.spawnAt(pos, item));
-			} else {
-				level.drop( item, pos ).type = heapType;
-			}
+			level.placeCreatedHeap( heap, pos );
 		}
-		
-		if (heapType == Heap.Type.HEAP) {
-			for (int i=0; i < 6; i++) {
-				int pos;
-				do {
-					pos = level.pointToCell(random());
-				} while (level.map[pos] != Terrain.EMPTY);
-				level.drop( new Gold( Random.IntRange( 5, 12 ) ), pos );
-			}
+
+		for (Mob mimic : level.createdMobs(this)) {
+			int pos;
+			do {
+				pos = level.pointToCell(random());
+			} while (level.map[pos] != Terrain.EMPTY || level.heaps.get( pos ) != null || level.findMob(pos) != null);
+			mimic.pos = pos;
+			level.mobs.add( mimic );
+		}
+
+		for (int i = rewardCount; i < heaps.size(); i++) {
+			Heap heap = heaps.get(i);
+			int pos;
+			do {
+				pos = level.pointToCell(random());
+			} while (level.map[pos] != Terrain.EMPTY);
+			level.placeCreatedHeap( heap, pos );
 		}
 		
 		entrance().set( Door.Type.LOCKED );
-		level.addItemToSpawn( new IronKey( Dungeon.depth() ) );
 	}
 }

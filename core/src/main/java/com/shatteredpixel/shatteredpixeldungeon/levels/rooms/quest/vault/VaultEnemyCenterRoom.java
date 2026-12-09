@@ -40,65 +40,8 @@ import java.util.ArrayList;
 public class VaultEnemyCenterRoom extends VaultRoom {
 
 	@Override
-	public void paint(Level level) {
-		Painter.fill( level, this, Terrain.WALL );
-		Painter.fill( level, this, 1 , Terrain.EMPTY );
-
-		Painter.fill( level, this, 2 , Terrain.WALL );
-		Painter.fill( level, this, 3 , Terrain.EMPTY );
-		Painter.drawLine( level, new Point(left+1, top+3), new Point(right-1, top+3), Terrain.EMPTY);
-		Painter.drawLine( level, new Point(left+1, bottom-3), new Point(right-1, bottom-3), Terrain.EMPTY);
-		Painter.drawLine( level, new Point(left+3, top+1), new Point(left+3, bottom-1), Terrain.EMPTY);
-		Painter.drawLine( level, new Point(right-3, top+1), new Point(right-3, bottom-1), Terrain.EMPTY);
-
-		for (Door door : connected.values()) {
-			door.set( Door.Type.REGULAR );
-		}
-
-		boolean nextToEntry = false;
-		for (Room r : connected.keySet()){
-			if (r.isEntrance()){
-				nextToEntry = true;
-			}
-		}
-
-		Mob enemy;
-		boolean valid;
-		ArrayList<Class<?extends Mob>> toReturn = new ArrayList<>();
-		do {
-			valid = true;
-			enemy = level.createMob();
-			//only T1 enemies next to entrance
-			if (nextToEntry && !(enemy instanceof VaultSkeleton || enemy instanceof VaultDM100)){
-				valid = false;
-			}
-			if (!valid){
-				toReturn.add(enemy.getClass());
-			}
-		} while (!valid);
-
-		int[] wanderPositions;
-		Point c = center();
-		if (Random.Int(2) == 0) {
-			wanderPositions = new int[]{
-					level.pointToCell(new Point(c.x-1, c.y-1)),
-					level.pointToCell(new Point(c.x+1, c.y-1)),
-					level.pointToCell(new Point(c.x+1, c.y+1)),
-					level.pointToCell(new Point(c.x-1, c.y+1))
-			};
-		} else {
-			wanderPositions = new int[]{
-					level.pointToCell(new Point(c.x-1, c.y-1)),
-					level.pointToCell(new Point(c.x-1, c.y+1)),
-					level.pointToCell(new Point(c.x+1, c.y+1)),
-					level.pointToCell(new Point(c.x+1, c.y-1))
-			};
-		}
-		int idx = Random.Int(4);
-		enemy.pos = wanderPositions[idx];
-		enemy.setupStealthGameplayWanderPositions(wanderPositions, idx);
-		enemy.state = enemy.WANDERING;
-		level.mobs.add(enemy);
+	public void createContents( Level level ) {
+		Mob enemy = level.createMob();
 
 		int tier = 1;
 		for (Class<?extends Mob> cls : VaultLevel.T1Mobs){
@@ -121,11 +64,58 @@ public class VaultEnemyCenterRoom extends VaultRoom {
 			tier = 3;
 		}
 
-		Item treasure = ((VaultLevel)level).createEquipment(tier);
-		level.drop(treasure, level.pointToCell(c)).type = Heap.Type.CHEST;
+		level.addHeapToCreate( level.createHeap( ((VaultLevel)level).createEquipment(tier), Heap.Type.CHEST, Heap.Room.NONE ) );
+		level.addMobToCreate( enemy );
+	}
 
-		for (Class<?extends Mob> cls : toReturn){
-			((VaultLevel) level).returnMob(cls);
+	@Override
+	public void paint(Level level) {
+		Painter.fill( level, this, Terrain.WALL );
+		Painter.fill( level, this, 1 , Terrain.EMPTY );
+
+		Painter.fill( level, this, 2 , Terrain.WALL );
+		Painter.fill( level, this, 3 , Terrain.EMPTY );
+		Painter.drawLine( level, new Point(left+1, top+3), new Point(right-1, top+3), Terrain.EMPTY);
+		Painter.drawLine( level, new Point(left+1, bottom-3), new Point(right-1, bottom-3), Terrain.EMPTY);
+		Painter.drawLine( level, new Point(left+3, top+1), new Point(left+3, bottom-1), Terrain.EMPTY);
+		Painter.drawLine( level, new Point(right-3, top+1), new Point(right-3, bottom-1), Terrain.EMPTY);
+
+		for (Door door : connected.values()) {
+			door.set( Door.Type.REGULAR );
 		}
+
+		int[] wanderPositions;
+		Point c = center();
+		if (Random.Int(2) == 0) {
+			wanderPositions = new int[]{
+					level.pointToCell(new Point(c.x-1, c.y-1)),
+					level.pointToCell(new Point(c.x+1, c.y-1)),
+					level.pointToCell(new Point(c.x+1, c.y+1)),
+					level.pointToCell(new Point(c.x-1, c.y+1))
+			};
+		} else {
+			wanderPositions = new int[]{
+					level.pointToCell(new Point(c.x-1, c.y-1)),
+					level.pointToCell(new Point(c.x-1, c.y+1)),
+					level.pointToCell(new Point(c.x+1, c.y+1)),
+					level.pointToCell(new Point(c.x+1, c.y-1))
+			};
+		}
+		int idx = Random.Int(4);
+		//从房间预生成表取怪与宝箱
+		ArrayList<Mob> mobs = level.createdMobs(this);
+		Mob enemy = mobs.isEmpty() ? level.createMob() : mobs.get(0);
+		ArrayList<Heap> heaps = level.createdHeaps(this);
+		//入口相邻房间只放 T1 敌人（上游 v4.0.x 规则）
+		enemy = entryTierMob( level, enemy, false );
+
+		enemy.pos = wanderPositions[idx];
+		enemy.setupStealthGameplayWanderPositions(wanderPositions, idx);
+		enemy.state = enemy.WANDERING;
+		level.mobs.add(enemy);
+
+		//宝箱档位已在 createContents 按当时的怪定档；入口相邻房间的怪在 paint 被换成 T1，
+		//档位保持声明值，故查种与实机一致（SOP 12.10 已接受偏差 R2）。
+		level.placeCreatedHeap( heaps.get(0), level.pointToCell(c) );
 	}
 }

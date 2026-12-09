@@ -33,7 +33,19 @@ import com.watabou.utils.Point;
 import com.watabou.utils.Random;
 import com.watabou.utils.Reflection;
 
+import java.util.ArrayList;
+
 public class VaultSingleEnemyTreasureRoom extends VaultTreasureRoom {
+
+	@Override
+	public void createContents( Level level ) {
+		Mob enemy = Reflection.newInstance(Random.oneOf(VaultLevel.T2Mobs));
+		level.addMobToCreate( enemy );
+
+		level.addHeapToCreate( level.createHeap( ((VaultLevel)level).createEquipment(2), Heap.Type.CHEST, Heap.Room.NONE ) );
+
+		level.addHeapToCreate( level.createHeap( ((VaultLevel)level).createConsumabe(2), Heap.Type.HEAP, Heap.Room.NONE ) );
+	}
 
 	@Override
 	public void paint(Level level) {
@@ -43,7 +55,13 @@ public class VaultSingleEnemyTreasureRoom extends VaultTreasureRoom {
 
 		Painter.drawInside(level, this, entrance(), 3, Terrain.EMPTY);
 
-		Mob enemy = Reflection.newInstance(Random.oneOf(VaultLevel.T2Mobs));
+		ArrayList<Heap> heaps = level.createdHeaps(this);
+		Heap equipment = heaps.get(0);
+		Heap consumable = heaps.get(1);
+
+		ArrayList<Mob> mobs = level.createdMobs(this);
+		Mob enemy = mobs.get(0);
+
 		enemy.pos = level.pointToCell(center());
 		level.mobs.add(enemy);
 
@@ -62,8 +80,7 @@ public class VaultSingleEnemyTreasureRoom extends VaultTreasureRoom {
 			enemy.pos -= level.width();
 		}
 
-		Item treasureItem = ((VaultLevel)level).createEquipment(2);
-		level.drop(treasureItem, treasurePos).type = Heap.Type.CHEST;
+		level.placeCreatedHeap(equipment, treasurePos);
 
 		int i;
 		do {
@@ -71,8 +88,7 @@ public class VaultSingleEnemyTreasureRoom extends VaultTreasureRoom {
 			i = PathFinder.NEIGHBOURS4()[Random.Int(PathFinder.NEIGHBOURS4().length)];
 		} while (level.map[treasurePos+i] == Terrain.WALL || treasurePos+i == enemy.pos);
 
-		treasureItem = ((VaultLevel)level).createConsumabe(2);
-		level.drop(treasureItem, treasurePos+i);
+		level.placeCreatedHeap(consumable, treasurePos+i);
 
 		entrance().set(Door.Type.REGULAR);
 

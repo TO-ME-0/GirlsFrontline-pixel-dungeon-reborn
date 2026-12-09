@@ -47,6 +47,35 @@ public class VaultQuadrantsRoom extends VaultRoom {
 	}
 
 	@Override
+	public void createContents( Level level ) {
+		Mob enemy = level.createMob();
+
+		int tier = 1;
+		for (Class<?extends Mob> cls : VaultLevel.T1Mobs){
+			if (cls.equals(enemy.getClass())){
+				tier = 1;
+			}
+		}
+		for (Class<?extends Mob> cls : VaultLevel.T2Mobs){
+			if (cls.equals(enemy.getClass())){
+				tier = 2;
+			}
+		}
+		for (Class<?extends Mob> cls : VaultLevel.T3Mobs){
+			if (cls.equals(enemy.getClass())){
+				tier = 3;
+			}
+		}
+		//元素怪特例
+		if (enemy instanceof Elemental){
+			tier = 3;
+		}
+
+		level.addHeapToCreate( level.createHeap( ((VaultLevel)level).createEquipment(tier), Heap.Type.CHEST, Heap.Room.NONE ) );
+		level.addMobToCreate( enemy );
+	}
+
+	@Override
 	public void paint(Level level) {
 		Painter.fill( level, this, Terrain.WALL );
 		Painter.fill( level, this, 1, Terrain.EMPTY );
@@ -78,54 +107,19 @@ public class VaultQuadrantsRoom extends VaultRoom {
 		}
 
 		if (!spawnPositions.isEmpty()) {
-			boolean nextToEntry = false;
-			for (Room r : connected.keySet()){
-				if (r.isEntrance()){
-					nextToEntry = true;
-				}
-			}
+			//从房间预生成表取怪与宝箱
+			ArrayList<Mob> mobs = level.createdMobs(this);
+			Mob enemy = mobs.isEmpty() ? level.createMob() : mobs.get(0);
+			ArrayList<Heap> heaps = level.createdHeaps(this);
 
-			Mob enemy;
-			boolean valid;
-			ArrayList<Class<?extends Mob>> toReturn = new ArrayList<>();
-			do {
-				valid = true;
-				enemy = level.createMob();
-				//only T1 enemies next to entrance
-				if (nextToEntry && !(enemy instanceof VaultSkeleton || enemy instanceof VaultDM100)){
-					valid = false;
-				}
-				if (!valid){
-					toReturn.add(enemy.getClass());
-				}
-			} while (!valid);
+			//入口相邻房间只放 T1 敌人（上游 v4.0.x 规则）
+			enemy = entryTierMob( level, enemy, false );
+
 			Point enemyCorner = Random.element(spawnPositions);
 			enemy.pos = level.pointToCell(enemyCorner);
 			enemy.state = enemy.WANDERING;
 			level.mobs.add(enemy);
 
-			int tier = 1;
-			for (Class<?extends Mob> cls : VaultLevel.T1Mobs){
-				if (cls.equals(enemy.getClass())){
-					tier = 1;
-				}
-			}
-			for (Class<?extends Mob> cls : VaultLevel.T2Mobs){
-				if (cls.equals(enemy.getClass())){
-					tier = 2;
-				}
-			}
-			for (Class<?extends Mob> cls : VaultLevel.T3Mobs){
-				if (cls.equals(enemy.getClass())){
-					tier = 3;
-				}
-			}
-			//元素怪特例
-			if (enemy instanceof Elemental){
-				tier = 3;
-			}
-
-			Item treasure = ((VaultLevel)level).createEquipment(tier);
 			int treasurePos = enemy.pos;
 			if (enemyCorner.x < c.x){
 				treasurePos--;
@@ -137,10 +131,10 @@ public class VaultQuadrantsRoom extends VaultRoom {
 			} else {
 				treasurePos += level.width();
 			}
-			level.drop(treasure, treasurePos).type = Heap.Type.CHEST;
-
-			for (Class<?extends Mob> cls : toReturn){
-				((VaultLevel) level).returnMob(cls);
+			//宝箱档位已在 createContents 按当时的怪定档；入口相邻房间的怪在 paint 被换成 T1，
+			//档位保持声明值，故查种与实机一致（SOP 12.10 已接受偏差 R2）。
+			if (!heaps.isEmpty()) {
+				level.placeCreatedHeap(heaps.get(0), treasurePos);
 			}
 		}
 

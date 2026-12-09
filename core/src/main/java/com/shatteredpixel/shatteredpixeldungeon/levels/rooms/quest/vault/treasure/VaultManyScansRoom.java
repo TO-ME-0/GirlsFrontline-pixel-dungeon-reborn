@@ -39,9 +39,25 @@ import java.util.ArrayList;
 public class VaultManyScansRoom extends VaultTreasureRoom {
 
 	@Override
+	public void createContents( Level level ) {
+		level.addHeapToCreate( level.createHeap( ((VaultLevel)level).createEquipment(3), Heap.Type.CHEST, Heap.Room.NONE ) );
+
+		level.addHeapToCreate( level.createHeap( ((VaultLevel)level).createConsumabe(3), Heap.Type.HEAP, Heap.Room.NONE ) );
+
+		level.addHeapToCreate( level.createHeap( new DwarfToken(), Heap.Type.HEAP, Heap.Room.NONE ) );
+
+		level.addItemToSpawn(new PotionOfInvisibility());
+	}
+
+	@Override
 	public void paint(Level level) {
 		Painter.fill( level, this, Terrain.WALL );
 		Painter.fill( level, this, 1, Terrain.EMPTY_SP );
+
+		ArrayList<Heap> heaps = level.createdHeaps(this);
+		Heap equipment = heaps.get(0);
+		Heap consumable = heaps.get(1);
+		Heap token = heaps.get(2);
 
 		ArrayList<Integer> corners = new ArrayList<>();
 		int w = level.width();
@@ -73,15 +89,12 @@ public class VaultManyScansRoom extends VaultTreasureRoom {
 		}
 
 		Painter.set(level, c, Terrain.PEDESTAL);
-		Item treasureItem = ((VaultLevel)level).createEquipment(3);
-		level.drop(treasureItem, c.x + w*c.y).type = Heap.Type.CHEST;
+		int center = c.x + w*c.y;
+		level.placeCreatedHeap(equipment, center);
 
 		//reborn 的 PathFinder.NEIGHBOURS8 是方法而非字段
-		treasureItem = ((VaultLevel)level).createConsumabe(3);
-		level.drop(treasureItem, c.x + w*c.y + PathFinder.NEIGHBOURS8()[Random.Int(PathFinder.NEIGHBOURS8().length)]);
-		level.drop(new DwarfToken(), c.x + w*c.y + PathFinder.NEIGHBOURS8()[Random.Int(PathFinder.NEIGHBOURS8().length)]);
-
-		level.addItemToSpawn(new PotionOfInvisibility());
+		level.placeCreatedHeap(consumable, center + PathFinder.NEIGHBOURS8()[Random.Int(PathFinder.NEIGHBOURS8().length)]);
+		level.placeCreatedHeap(token, center + PathFinder.NEIGHBOURS8()[Random.Int(PathFinder.NEIGHBOURS8().length)]);
 
 	}
 

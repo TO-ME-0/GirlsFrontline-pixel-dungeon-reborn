@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest.vault.treasure;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault.VaultGhoul;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -33,11 +34,31 @@ import com.watabou.utils.PathFinder;
 import com.watabou.utils.Point;
 import com.watabou.utils.Random;
 
+import java.util.ArrayList;
+
 public class VaultMultipleEnemyTreasureRoom extends VaultTreasureRoom {
+
+	@Override
+	public void createContents( Level level ) {
+		for (int i = 0; i < 3; i++){
+			VaultGhoul ghoul = new VaultGhoul();
+			ghoul.maxLvl = 0; //不掉落代币
+			level.addMobToCreate( ghoul );
+		}
+
+		level.addHeapToCreate( level.createHeap( ((VaultLevel)level).createEquipment(3), Heap.Type.CHEST, Heap.Room.NONE ) );
+
+		level.addHeapToCreate( level.createHeap( ((VaultLevel)level).createConsumabe(3), Heap.Type.HEAP, Heap.Room.NONE ) );
+	}
 
 	@Override
 	public void paint(Level level) {
 		Painter.fill( level, this, Terrain.WALL );
+
+		ArrayList<Mob> ghouls = level.createdMobs(this);
+		ArrayList<Heap> heaps = level.createdHeaps(this);
+		Heap equipment = heaps.get(0);
+		Heap consumable = heaps.get(1);
 
 		Door entrance = entrance();
 		entrance.set( Door.Type.REGULAR );
@@ -51,17 +72,11 @@ public class VaultMultipleEnemyTreasureRoom extends VaultTreasureRoom {
 			Painter.fill(level, left+1, areaTop+1, 9, 3, Terrain.EMPTY_SP);
 			Painter.fill(level, left+4, areaTop, 3, 5, Terrain.EMPTY_SP);
 
-			VaultGhoul ghoul = new VaultGhoul();
-			ghoul.maxLvl = 0; //不掉落代币
-			ghoul.pos = c.x + areaTop*level.width();
-			level.mobs.add(ghoul);
+			ghouls.get(0).pos = c.x + areaTop*level.width();
 
-			ghoul = new VaultGhoul();
-			ghoul.maxLvl = 0; //不掉落代币
-			ghoul.pos = c.x + (areaTop+4)*level.width();
-			level.mobs.add(ghoul);
+			ghouls.get(1).pos = c.x + (areaTop+4)*level.width();
 
-			ghoul = new VaultGhoul();
+			VaultGhoul ghoul = (VaultGhoul) ghouls.get(2);
 			if (entrance.x == left){
 				ghoul.pos = c.x + 1 + (areaTop+2)*level.width();
 				treasurePos = ghoul.pos + 2;
@@ -69,24 +84,17 @@ public class VaultMultipleEnemyTreasureRoom extends VaultTreasureRoom {
 				ghoul.pos = c.x - 1 + (areaTop+2)*level.width();
 				treasurePos = ghoul.pos - 2;
 			}
-			level.mobs.add(ghoul);
 
 		} else {
 			int areaLeft = (int)GameMath.gate(left+1, entrance.x-2, right-5);
 			Painter.fill(level, areaLeft+1, top+1, 3, 9, Terrain.EMPTY_SP);
 			Painter.fill(level, areaLeft, top+4, 5, 3, Terrain.EMPTY_SP);
 
-			VaultGhoul ghoul = new VaultGhoul();
-			ghoul.maxLvl = 0; //不掉落代币
-			ghoul.pos = areaLeft + c.y*level.width();
-			level.mobs.add(ghoul);
+			ghouls.get(0).pos = areaLeft + c.y*level.width();
 
-			ghoul = new VaultGhoul();
-			ghoul.maxLvl = 0; //不掉落代币
-			ghoul.pos = areaLeft+4 + c.y*level.width();
-			level.mobs.add(ghoul);
+			ghouls.get(1).pos = areaLeft+4 + c.y*level.width();
 
-			ghoul = new VaultGhoul();
+			VaultGhoul ghoul = (VaultGhoul) ghouls.get(2);
 			if (entrance.y == top){
 				ghoul.pos = areaLeft+2 + (c.y+1)*level.width();
 				treasurePos = ghoul.pos + 2*level.width();
@@ -94,13 +102,15 @@ public class VaultMultipleEnemyTreasureRoom extends VaultTreasureRoom {
 				ghoul.pos = areaLeft+2 + (c.y-1)*level.width();
 				treasurePos = ghoul.pos - 2*level.width();
 			}
+		}
+
+		for (Mob ghoul : ghouls){
 			level.mobs.add(ghoul);
 		}
 
 		Painter.set(level, treasurePos, Terrain.PEDESTAL);
 
-		Item treasureItem = ((VaultLevel)level).createEquipment(3);
-		level.drop(treasureItem, treasurePos).type = Heap.Type.CHEST;
+		level.placeCreatedHeap( equipment, treasurePos );
 
 		//reborn 的 PathFinder.NEIGHBOURS8 是方法而非字段
 		int i;
@@ -108,8 +118,7 @@ public class VaultMultipleEnemyTreasureRoom extends VaultTreasureRoom {
 			i = PathFinder.NEIGHBOURS8()[Random.Int(PathFinder.NEIGHBOURS8().length)];
 		} while (level.map[treasurePos+i] == Terrain.WALL);
 
-		treasureItem = ((VaultLevel)level).createConsumabe(3);
-		level.drop(treasureItem, treasurePos+i);
+		level.placeCreatedHeap( consumable, treasurePos+i );
 
 	}
 

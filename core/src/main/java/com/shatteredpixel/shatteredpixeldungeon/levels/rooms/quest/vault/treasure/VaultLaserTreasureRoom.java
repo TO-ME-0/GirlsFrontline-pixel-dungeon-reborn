@@ -33,11 +33,31 @@ import com.watabou.utils.GameMath;
 import com.watabou.utils.Random;
 import com.watabou.utils.Rect;
 
+import java.util.ArrayList;
+
 public class VaultLaserTreasureRoom extends VaultTreasureRoom {
+
+	@Override
+	public void createContents( Level level ) {
+		level.addHeapToCreate( level.createHeap( ((VaultLevel)level).createEquipment(1), Heap.Type.CHEST, Heap.Room.NONE ) );
+
+		Item treasureItem = ((VaultLevel) level).findT2SolveItem();
+		if (treasureItem == null){
+			treasureItem = ((VaultLevel)level).createConsumabe(1);
+		}
+		level.addHeapToCreate( level.createHeap( treasureItem, Heap.Type.HEAP, Heap.Room.NONE ) );
+
+		level.addHeapToCreate( level.createHeap( new DwarfToken(), Heap.Type.HEAP, Heap.Room.NONE ) );
+	}
 
 	@Override
 	public void paint(Level level) {
 		Painter.fill( level, this, Terrain.WALL );
+
+		ArrayList<Heap> heaps = level.createdHeaps(this);
+		Heap equipment = heaps.get(0);
+		Heap solveItem = heaps.get(1);
+		Heap token = heaps.get(2);
 
 		Door entrance = entrance();
 		entrance.set( Door.Type.REGULAR );
@@ -146,22 +166,17 @@ public class VaultLaserTreasureRoom extends VaultTreasureRoom {
 
 		Painter.fill(level, itemPlace.left, itemPlace.top, itemPlace.width()+1, itemPlace.height()+1, Terrain.EMPTY_SP);
 		int treasurePos = level.pointToCell(Random.element(itemPlace.getPoints()));
-		Item treasureItem = ((VaultLevel)level).createEquipment(1);
-		level.drop(treasureItem, treasurePos).type = Heap.Type.CHEST;
-
-		treasureItem = ((VaultLevel) level).findT2SolveItem();
-		if (treasureItem == null){
-			treasureItem = ((VaultLevel)level).createConsumabe(1);
-		}
-		do {
-			treasurePos = level.pointToCell(Random.element(itemPlace.getPoints()));
-		} while (level.heaps.get(treasurePos) != null);
-		level.drop(treasureItem, treasurePos);
+		level.placeCreatedHeap(equipment, treasurePos);
 
 		do {
 			treasurePos = level.pointToCell(Random.element(itemPlace.getPoints()));
 		} while (level.heaps.get(treasurePos) != null);
-		level.drop(new DwarfToken(), treasurePos);
+		level.placeCreatedHeap(solveItem, treasurePos);
+
+		do {
+			treasurePos = level.pointToCell(Random.element(itemPlace.getPoints()));
+		} while (level.heaps.get(treasurePos) != null);
+		level.placeCreatedHeap(token, treasurePos);
 
 	}
 }

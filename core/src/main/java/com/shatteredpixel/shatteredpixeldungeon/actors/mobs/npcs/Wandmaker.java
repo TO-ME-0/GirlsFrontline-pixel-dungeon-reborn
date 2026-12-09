@@ -362,6 +362,10 @@ public class Wandmaker extends NPC {
 				}
 		
 				questRoomSpawned = true;
+				//任务房间已在 initRooms 阶段确定：立即定型奖励并标记已生成，
+				//使查种模式（跳过 build/绘制）也能读取杖匠奖励
+				spawned = true;
+				genReward();
 				
 			}
 			return rooms;

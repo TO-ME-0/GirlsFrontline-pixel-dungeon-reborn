@@ -30,7 +30,18 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.watabou.utils.Point;
 
+import java.util.ArrayList;
+
 public class SecretRunestoneRoom extends SecretRoom {
+
+	@Override
+	public void createContents( Level level ) {
+		//预生成表顺序：石1(0)、石2(1)、附魔石(2)
+		level.addHeapToCreate( level.createHeap( Generator.random(Generator.Category.STONE), Heap.Type.HEAP, Heap.Room.Secret_Runestone ) );
+		level.addHeapToCreate( level.createHeap( Generator.random(Generator.Category.STONE), Heap.Type.HEAP, Heap.Room.Secret_Runestone ) );
+		level.addHeapToCreate( level.createHeap( new StoneOfEnchantment(), Heap.Type.HEAP, Heap.Room.Secret_Runestone ) );
+		level.addItemToSpawn( new PotionOfLiquidFlame() );
+	}
 	
 	@Override
 	public void paint(Level level) {
@@ -62,24 +73,27 @@ public class SecretRunestoneRoom extends SecretRoom {
 			}
 		}
 		
-		level.addItemToSpawn(new PotionOfLiquidFlame());
+
 		
 		int dropPos;
-		
+
+		//从房间预生成表取用：0 石1、1 石2、2 附魔石
+		ArrayList<Heap> heaps = level.createdHeaps(this);
+
 		do{
 			dropPos = level.pointToCell(random());
 		} while (level.map[dropPos] != Terrain.EMPTY);
-		level.drop( Generator.random(Generator.Category.STONE), dropPos).setRoom(Heap.Room.Secret_Runestone);
+		level.placeCreatedHeap( heaps.get(0), dropPos );
 		
 		do{
 			dropPos = level.pointToCell(random());
 		} while (level.map[dropPos] != Terrain.EMPTY || level.heaps.get(dropPos) != null);
-		level.drop( Generator.random(Generator.Category.STONE), dropPos).setRoom(Heap.Room.Secret_Runestone);
+		level.placeCreatedHeap( heaps.get(1), dropPos );
 		
 		do{
 			dropPos = level.pointToCell(random());
 		} while (level.map[dropPos] != Terrain.EMPTY_SP);
-		level.drop( new StoneOfEnchantment(), dropPos).setRoom(Heap.Room.Secret_Runestone);
+		level.placeCreatedHeap( heaps.get(2), dropPos );
 		
 		entrance.setHidden();
 	}

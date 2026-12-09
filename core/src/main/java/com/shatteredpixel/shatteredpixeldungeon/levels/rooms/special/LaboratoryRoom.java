@@ -44,47 +44,18 @@ import java.util.Collection;
 
 public class LaboratoryRoom extends SpecialRoom {
 
-	public void paint( Level level ) {
-		
-		Painter.fill( level, this, Terrain.WALL );
-		Painter.fill( level, this, 1, Terrain.EMPTY_SP );
-		
-		Door entrance = entrance();
-		
-		Point pot = null;
-		if (entrance.x == left) {
-			pot = new Point( right-1, Random.Int( 2 ) == 0 ? top + 1 : bottom - 1 );
-		} else if (entrance.x == right) {
-			pot = new Point( left+1, Random.Int( 2 ) == 0 ? top + 1 : bottom - 1 );
-		} else if (entrance.y == top) {
-			pot = new Point( Random.Int( 2 ) == 0 ? left + 1 : right - 1, bottom-1 );
-		} else if (entrance.y == bottom) {
-			pot = new Point( Random.Int( 2 ) == 0 ? left + 1 : right - 1, top+1 );
-		}
-		Painter.set( level, pot, Terrain.ALCHEMY );
-		
-		int chapter = 1 + Dungeon.depth()/5;
-		Blob.seed( pot.x + level.width() * pot.y, 1, Alchemy.class, level, false );
-
-		int pos;
-		do {
-			pos = level.pointToCell(random());
-		} while (
-				level.map[pos] != Terrain.EMPTY_SP ||
-						level.heaps.get( pos ) != null);
-		level.drop( new EnergyCrystal().random(), pos );
+	@Override
+	public void createContents( Level level ) {
+		level.addHeapToCreate( level.createHeap( new EnergyCrystal().random(), Heap.Type.HEAP, Heap.Room.NONE ) );
 
 		int n = Random.NormalIntRange( 1, 2 );
 		for (int i=0; i < n; i++) {
-			do {
-				pos = level.pointToCell(random());
-			} while (
-				level.map[pos] != Terrain.EMPTY_SP ||
-				level.heaps.get( pos ) != null);
-			level.drop( prize( level ), pos ).setRoom(Heap.Room.Laboratory);
+			Heap heap = level.createHeap( prize( level ), Heap.Type.HEAP, Heap.Room.Laboratory );
+			level.addHeapToCreate( heap );
 		}
-		
+
 		//guide pages
+		int chapter = 1 + Dungeon.depth()/5;
 		Collection<String> allPages = Document.ALCHEMY_GUIDE.pageNames();
 		ArrayList<String> missingPages = new ArrayList<>();
 		for ( String page : allPages){
@@ -109,25 +80,53 @@ public class LaboratoryRoom extends SpecialRoom {
 			for (int i = 0; i < pagesToDrop; i++) {
 				AlchemyPage p = new AlchemyPage();
 				p.page(missingPages.remove(0));
-				do {
-					pos = level.pointToCell(random());
-				} while (
-						level.map[pos] != Terrain.EMPTY_SP ||
-								level.heaps.get(pos) != null);
-				level.drop(p, pos).setRoom(Heap.Room.Laboratory);
+				Heap heap = level.createHeap( p, Heap.Type.HEAP, Heap.Room.Laboratory );
+				level.addHeapToCreate( heap );
 			}
 		}
 
-		entrance.set( Door.Type.LOCKED );
 		level.addItemToSpawn( new IronKey( Dungeon.depth() ) );
+	}
+
+	public void paint( Level level ) {
+		
+		Painter.fill( level, this, Terrain.WALL );
+		Painter.fill( level, this, 1, Terrain.EMPTY_SP );
+		
+		Door entrance = entrance();
+		
+		Point pot = null;
+		if (entrance.x == left) {
+			pot = new Point( right-1, Random.Int( 2 ) == 0 ? top + 1 : bottom - 1 );
+		} else if (entrance.x == right) {
+			pot = new Point( left+1, Random.Int( 2 ) == 0 ? top + 1 : bottom - 1 );
+		} else if (entrance.y == top) {
+			pot = new Point( Random.Int( 2 ) == 0 ? left + 1 : right - 1, bottom-1 );
+		} else if (entrance.y == bottom) {
+			pot = new Point( Random.Int( 2 ) == 0 ? left + 1 : right - 1, top+1 );
+		}
+		Painter.set( level, pot, Terrain.ALCHEMY );
+
+		Blob.seed( pot.x + level.width() * pot.y, 1, Alchemy.class, level, false );
+
+		int pos;
+		//预生成顺序即落位顺序：能量水晶 → 奖励 → 图页，统一顺序遍历即可
+		for (Heap heap : level.createdHeaps(this)) {
+			do {
+				pos = level.pointToCell(random());
+			} while (
+					level.map[pos] != Terrain.EMPTY_SP ||
+							level.heaps.get( pos ) != null);
+			level.placeCreatedHeap( heap, pos );
+		}
+
+		entrance.set( Door.Type.LOCKED );
 		
 	}
 	
 	private static Item prize( Level level ) {
 
-		//催化剂生成暂关闭（概率 0），保留代码待后续启用
-		float catalystChance = 0f;
-		Item prize = catalystChance > 0f ? level.findPrizeItem( TrinketCatalyst.class ) : null;
+		Item prize = level.findPrizeItem( TrinketCatalyst.class );
 		if (prize == null){
 			prize = level.findPrizeItem( Potion.class );
 			if (prize == null) {

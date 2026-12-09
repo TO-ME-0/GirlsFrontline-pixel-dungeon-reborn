@@ -26,6 +26,7 @@ import static com.shatteredpixel.shatteredpixeldungeon.Challenges.NO_FOOD;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hunger;
+import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.Blandfruit;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.ChargrilledMeat;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.Food;
@@ -36,7 +37,30 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.shatteredpixel.shatteredpixeldungeon.plants.BlandfruitBush;
 import com.watabou.utils.Point;
 
+import java.util.ArrayList;
+
 public class SecretLarderRoom extends SecretRoom {
+
+	@Override
+	public void createContents( Level level ) {
+		//预生成表顺序：有草药禁用挑战时先放一颗无花果（0 号），其后是食物堆
+		if (Dungeon.isChallenged(Challenges.NO_HERBALISM)) {
+			level.addHeapToCreate( level.createHeap( new Blandfruit(), Heap.Type.HEAP, Heap.Room.NONE ) );
+		}
+
+		int extraFood = (int)(Hunger.STARVING - Hunger.HUNGRY) * (1 + Dungeon.depth() / 5);
+		while (extraFood > 0){
+			Food food;
+			if (extraFood >= Hunger.STARVING){
+				food = Dungeon.isChallenged(NO_FOOD) ? new Maccol() : Food.SummonPasty();
+				extraFood -= Hunger.STARVING;
+			} else {
+				food = new ChargrilledMeat();
+				extraFood -= (Hunger.STARVING - Hunger.HUNGRY);
+			}
+			level.addHeapToCreate( level.createHeap( food, Heap.Type.HEAP, Heap.Room.NONE ) );
+		}
+	}
 	
 	@Override
 	public int minHeight() {
@@ -58,27 +82,23 @@ public class SecretLarderRoom extends SecretRoom {
 		Painter.fill(level, c.x-1, c.y-1, 3, 3, Terrain.WATER);
 		Painter.set(level, c, Terrain.GRASS);
 
-		if (Dungeon.isChallenged(Challenges.NO_HERBALISM))
-			level.drop(new Blandfruit(), level.pointToCell(c));
-		else
+		//从房间预生成表取用：0 号可能是无花果，其余为食物堆
+		ArrayList<Heap> heaps = level.createdHeaps(this);
+		int foodStart = 0;
+		if (Dungeon.isChallenged(Challenges.NO_HERBALISM)) {
+			level.placeCreatedHeap(heaps.get(0), level.pointToCell(c));
+			foodStart = 1;
+		} else {
 			level.plant(new BlandfruitBush.Seed(), level.pointToCell(c));
-		
-		int extraFood = (int)(Hunger.STARVING - Hunger.HUNGRY) * (1 + Dungeon.depth() / 5);
-		
-		while (extraFood > 0){
-			Food food;
-			if (extraFood >= Hunger.STARVING){
-				food = Dungeon.isChallenged(NO_FOOD) ? new Maccol() : Food.SummonPasty();
-				extraFood -= Hunger.STARVING;
-			} else {
-				food = new ChargrilledMeat();
-				extraFood -= (Hunger.STARVING - Hunger.HUNGRY);
-			}
+		}
+
+		for (int i = foodStart; i < heaps.size(); i++) {
+			Heap heap = heaps.get(i);
 			int foodPos;
 			do {
 				foodPos = level.pointToCell(random());
 			} while (level.map[foodPos] != Terrain.EMPTY_SP || level.heaps.get(foodPos) != null);
-			level.drop(food, foodPos);
+			level.placeCreatedHeap(heap, foodPos);
 		}
 
 		entrance().setHidden();

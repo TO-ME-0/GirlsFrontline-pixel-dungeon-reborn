@@ -263,8 +263,7 @@ public class CityBossLevel extends Level {
 	}
 
 	@Override
-	protected void createMobs() {
-	}
+	protected void createMobs() {}
 
 	@Override
 	public Actor addRespawner() {
@@ -272,7 +271,18 @@ public class CityBossLevel extends Level {
 	}
 
 	@Override
-	protected void createItems() {
+	protected void createRoomContents() {
+		//查种模式不会执行 build（impShop 在 build 中创建），这里预生成商店商品供查种读取
+		if (Dungeon.isSearch()) {
+			impShop = new ImpShopRoom();
+			impShop.createContentsForSearch(this);
+		}
+	}
+
+	@Override
+	protected void createItems() {}
+	@Override
+	protected void placeItems() {
 		Item item = Bones.get();
 		if (item != null) {
 			int pos;

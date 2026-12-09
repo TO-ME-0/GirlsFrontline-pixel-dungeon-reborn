@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.journal.GuidePage;
 import com.shatteredpixel.shatteredpixeldungeon.items.journal.Guidebook;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Document;
@@ -32,6 +33,8 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
 import com.watabou.utils.Point;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Rng;
 import com.watabou.utils.Random;
+
+import java.util.ArrayList;
 
 public class EntranceRoom extends StandardRoom {
 
@@ -55,6 +58,21 @@ public class EntranceRoom extends StandardRoom {
 		return false;
 	}
 
+	@Override
+	public void createContents( Level level ) {
+		//places the first guidebook page on floor 1
+		if (Dungeon.depth() == 1 && !Document.ADVENTURERS_GUIDE.isPageRead(Document.GUIDE_INTRO)){
+			level.addHeapToCreate( level.createHeap( new Guidebook(), Heap.Type.HEAP, Heap.Room.NONE ) );
+		}
+
+		//places the third guidebook page on floor 2
+		if (Dungeon.depth() == 2 && !Document.ADVENTURERS_GUIDE.isPageFound(Document.GUIDE_SEARCHING)){
+			GuidePage p = new GuidePage();
+			p.page(Document.GUIDE_SEARCHING);
+			level.addHeapToCreate( level.createHeap( p, Heap.Type.HEAP, Heap.Room.NONE ) );
+		}
+	}
+
 	public void paint( Level level ) {
 		
 		Painter.fill( level, this, Terrain.WALL );
@@ -72,28 +90,15 @@ public class EntranceRoom extends StandardRoom {
 		//use a separate generator here so meta progression doesn't affect levelgen
 		try (Rng.Scope s = Rng.nextSubstream()) {
 
-			//places the first guidebook page on floor 1
-			if (Dungeon.depth() == 1 && !Document.ADVENTURERS_GUIDE.isPageRead(Document.GUIDE_INTRO)){
+			ArrayList<Heap> guideHeaps = level.createdHeaps(this);
+			for (Heap heap : guideHeaps) {
 				int pos;
 				do {
 					//can't be on bottom row of tiles
 					pos = level.pointToCell(new Point( Random.IntRange( left + 1, right - 1 ),
 							Random.IntRange( top + 1, bottom - 2 )));
 				} while (pos == level.entrance || level.findMob(level.entrance) != null);
-				level.drop( new Guidebook(), pos );
-			}
-
-			//places the third guidebook page on floor 2
-			if (Dungeon.depth() == 2 && !Document.ADVENTURERS_GUIDE.isPageFound(Document.GUIDE_SEARCHING)){
-				int pos;
-				do {
-					//can't be on bottom row of tiles
-					pos = level.pointToCell(new Point( Random.IntRange( left + 1, right - 1 ),
-							Random.IntRange( top + 1, bottom - 2 )));
-				} while (pos == level.entrance || level.findMob(level.entrance) != null);
-				GuidePage p = new GuidePage();
-				p.page(Document.GUIDE_SEARCHING);
-				level.drop( p, pos );
+				level.placeCreatedHeap( heap, pos );
 			}
 
 		}

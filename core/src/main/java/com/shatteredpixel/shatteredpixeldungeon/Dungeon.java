@@ -144,13 +144,28 @@ public class Dungeon {
 
 	//一键退出查种上下文，释放本线程的 ThreadLocal 引用。
 	public static void exitSearchContext() {
+        Dungeons.exitSearchContext();
+        Random.exitSearchContext();
 		PathFinder.exitSearchContext();
-		Random.exitSearchContext();
-		Dungeons.exitSearchContext();
 	}
 
 	public static boolean trinketCataNeeded() {
 		return depth() < 5 && !LimitedDrops.TRINKET_CATA.dropped() && Random.Int(4-depth()) == 0;
+	}
+
+	public static boolean enchantNeeded() {
+		if (LimitedDrops.STONE_ENCHANT.dropped())
+			return false;
+		if (depth() < 5)
+			return false;
+		if (depth() < 10)
+			return Random.Int(14 - depth()) == 0;
+		if (depth() < 15)
+			return Random.Int(15 - depth()) == 0;
+		return false;
+	}
+	public static boolean intuitionNeeded() {
+		return depth() < 5 && !LimitedDrops.STONE_Intuition.dropped() && Random.Int(3-depth()) == 0;
 	}
 
 	//enum of items which have limited spawns, records how many have spawned
@@ -161,6 +176,8 @@ public class Dungeon {
 		UPGRADE_SCROLLS,
 		ARCANE_STYLI,
 		TRINKET_CATA,
+		STONE_ENCHANT,
+		STONE_Intuition,
 
         LaboratoryRoom,
         FairyRoom,

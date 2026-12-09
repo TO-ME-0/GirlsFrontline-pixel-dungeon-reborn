@@ -21,7 +21,13 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest.vault;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault.VaultDM100;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault.VaultSkeleton;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
+import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.StandardRoom;
 import com.watabou.utils.Point;
 import com.watabou.utils.Random;
@@ -81,6 +87,47 @@ public abstract class VaultRoom extends StandardRoom {
 		return new float[]{2,2,2,2,2, 1,1, 1,1,1};
 	}
 
+	/** 入口相邻的房间只刷 T1 敌人（上游 v4.0.x 规则）。
+	 * Room.connected 要等地形相位（build/paint）才就绪，声明相位拿不到邻接关系，
+	 * 所以这条判定只能在 paint 里补：把不合格的怪换掉，被换下的交回 VaultLevel 复用。
+	 * rejectLarge：本房间没有大怪站位时一并排除 LARGE 怪。 */
+	protected Mob entryTierMob( Level level, Mob enemy, boolean rejectLarge ){
+		boolean nextToEntry = false;
+		for (Room r : connected.keySet()){
+			if (r.isEntrance()){
+				nextToEntry = true;
+				break;
+			}
+		}
+		if (!nextToEntry){
+			return enemy;
+		}
+
+		ArrayList<Class<?extends Mob>> toReturn = new ArrayList<>();
+		boolean valid;
+		int tries = 0;
+		do {
+			valid = true;
+			if (rejectLarge && Char.hasProp(enemy, Char.Property.LARGE)){
+				valid = false;
+			}
+			//only T1 enemies next to entrance
+			if (!(enemy instanceof VaultSkeleton || enemy instanceof VaultDM100)){
+				valid = false;
+			}
+			if (!valid && ++tries < 1000){
+				toReturn.add(enemy.getClass());
+				enemy = level.createMob();
+			} else if (!valid){
+				//兜底：极端情况下金库怪池里抽不到 T1，直接放行，避免死循环
+				valid = true;
+			}
+		} while (!valid);
+		for (Class<?extends Mob> cls : toReturn){
+			((VaultLevel) level).returnMob(cls);
+		}
+		return enemy;
+	}
 	public static VaultRoom createRoom(float[] chances){
 		int idx = Random.chances(chances);
 		if (idx == -1){

@@ -28,6 +28,11 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.watabou.utils.Point;
 
 public class DiamondGooRoom extends GooBossRoom {
+
+	@Override
+	public void createContents(Level level) {
+		level.addMobToCreate(new Excutioner());
+	}
 	
 	@Override
 	public void paint(Level level) {
@@ -61,7 +66,9 @@ public class DiamondGooRoom extends GooBossRoom {
 		
 		setupGooNest(level);
 		
-		Excutioner boss = new Excutioner();
+		//从房间预生成表取 Boss 落位
+		Excutioner boss = level.createdMobs(this).isEmpty()
+				? new Excutioner() : (Excutioner) level.createdMobs(this).get(0);
 		boss.pos = level.pointToCell(center());
 		level.mobs.add( boss );
 	}

@@ -129,13 +129,16 @@ public class RabbitBossLevel extends Level {
 	@Override
 	protected void createMobs() {
 	}
-	
+
 	public Actor respawner() {
 		return null;
 	}
 
 	@Override
-	protected void createItems() {
+	protected void createItems() {}
+
+	@Override
+	protected void placeItems() {
 		Item item = Bones.get();
 		if (item != null) {
 			drop( item, randomRespawnCell(elphelt) ).type = Heap.Type.REMAINS;

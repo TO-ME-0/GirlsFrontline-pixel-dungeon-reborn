@@ -144,20 +144,20 @@ public class LastLevel extends Level {
 	public Mob createMob() {
 		return null;
 	}
-	
+
 	@Override
-	protected void createMobs() {
+	protected void createMobs() {}
+	@Override
+	protected void createItems() {}
+	@Override
+	protected void placeItems() {
+		drop(new Amulet(), exit);
+		drop(new ItemHolder(), exit);
 	}
 
 	@Override
 	public Actor addRespawner() {
 		return null;
-	}
-
-	@Override
-	protected void createItems() {
-        drop( new Amulet(), exit );
-        drop( new ItemHolder(), exit);
 	}
 
 	@Override

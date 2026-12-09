@@ -31,12 +31,13 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.traps.DisintegrationTrap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.PoisonDartTrap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.RockfallTrap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Rng;
 import com.watabou.utils.Point;
 import com.watabou.utils.Random;
 import com.watabou.utils.Reflection;
 
 public class SecretHoardRoom extends SecretRoom {
-	
+
 	@Override
 	public void paint(Level level) {
 		Painter.fill(level, this, Terrain.WALL);
@@ -51,19 +52,19 @@ public class SecretHoardRoom extends SecretRoom {
 			trapClass = PoisonDartTrap.class;
 		}
 		
-		int goldPos;
-		//half of the internal space of the room
+		//金币数量依赖房间实际尺寸，build 后生成；金币随机单独开一条子流
 		int totalGold = ((width()-2)*(height()-2))/2;
-		
-		//no matter how much gold it drops, roughly equals 8 gold stacks.
 		float goldRatio = 8 / (float)totalGold;
-		for (int i = 0; i < totalGold; i++) {
-			do {
-				goldPos = level.pointToCell(random());
-			} while (level.heaps.get(goldPos) != null);
-			Item gold = new Gold().random();
-			gold.quantity(Math.round(gold.quantity() * goldRatio));
-			level.drop(gold, goldPos);
+		try (Rng.Scope sc = Rng.nextSubstream()) {
+			for (int i = 0; i < totalGold; i++) {
+				int goldPos;
+				do {
+					goldPos = level.pointToCell(random());
+				} while (level.heaps.get(goldPos) != null);
+				Item gold = new Gold().random();
+				gold.quantity(Math.round(gold.quantity() * goldRatio));
+				level.drop(gold, goldPos);
+			}
 		}
 		
 		for (Point p : getPoints()){

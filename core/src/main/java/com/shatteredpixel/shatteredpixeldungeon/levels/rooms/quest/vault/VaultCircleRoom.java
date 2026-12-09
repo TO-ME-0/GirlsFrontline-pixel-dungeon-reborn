@@ -31,6 +31,11 @@ import com.watabou.utils.Random;
 public class VaultCircleRoom extends VaultRoom {
 
 	@Override
+	public void createContents( Level level ) {
+		level.addMobToCreate( new VaultSentry() );
+	}
+
+	@Override
 	public void paint(Level level) {
 		Painter.fill( level, this, Terrain.WALL );
 		Painter.fill( level, this, 2, Terrain.EMPTY );
@@ -40,7 +45,9 @@ public class VaultCircleRoom extends VaultRoom {
 
 		Painter.set( level, center(), Terrain.PEDESTAL);
 
-		VaultSentry sentry = new VaultSentry();
+		//从房间预生成表取哨兵落位
+		VaultSentry sentry = level.createdMobs(this).isEmpty()
+				? new VaultSentry() : (VaultSentry) level.createdMobs(this).get(0);
 		sentry.pos = level.pointToCell(center());
 		sentry.afterScanCooldown = 2;
 

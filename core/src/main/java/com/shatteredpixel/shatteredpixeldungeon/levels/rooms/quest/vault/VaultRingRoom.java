@@ -37,6 +37,11 @@ import java.util.ArrayList;
 public class VaultRingRoom extends VaultRoom {
 
 	@Override
+	public void createContents( Level level ) {
+		level.addMobToCreate( level.createMob() );
+	}
+
+	@Override
 	public void paint(Level level) {
 		Painter.fill( level, this, Terrain.WALL );
 		Painter.fill( level, this, 1 , Terrain.EMPTY );
@@ -46,28 +51,6 @@ public class VaultRingRoom extends VaultRoom {
 		for (Door door : connected.values()) {
 			door.set( Door.Type.REGULAR );
 		}
-
-		boolean nextToEntry = false;
-		for (Room r : connected.keySet()){
-			if (r.isEntrance()){
-				nextToEntry = true;
-			}
-		}
-
-		Mob enemy;
-		boolean valid;
-		ArrayList<Class<?extends Mob>> toReturn = new ArrayList<>();
-		do {
-			valid = true;
-			enemy = level.createMob();
-			//only T1 enemies next to entrance
-			if (nextToEntry && !(enemy instanceof VaultSkeleton || enemy instanceof VaultDM100)){
-				valid = false;
-			}
-			if (!valid){
-				toReturn.add(enemy.getClass());
-			}
-		} while (!valid);
 
 		int[] wanderPositions;
 		if (Random.Int(2) == 0) {
@@ -87,14 +70,16 @@ public class VaultRingRoom extends VaultRoom {
 		}
 
 		int idx = Random.Int(4);
+		//从房间预生成表取游荡怪
+		ArrayList<Mob> mobs = level.createdMobs(this);
+		Mob enemy = mobs.isEmpty() ? level.createMob() : mobs.get(0);
+		//入口相邻房间只放 T1 敌人（上游 v4.0.x 规则）
+		enemy = entryTierMob( level, enemy, false );
+
 		enemy.pos = wanderPositions[idx];
 		//潜行玩法：怪物只在这些点位之间巡逻
 		enemy.setupStealthGameplayWanderPositions(wanderPositions, idx);
 		enemy.state = enemy.WANDERING;
 		level.mobs.add(enemy);
-
-		for (Class<?extends Mob> cls : toReturn){
-			((VaultLevel) level).returnMob(cls);
-		}
 	}
 }
