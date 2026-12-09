@@ -53,6 +53,7 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.DreamerSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.FistSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.GarmSprite;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.JudgeSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.PathFinder;
@@ -352,7 +353,7 @@ public abstract class YogFist extends Mob {
 	public static class RottingFist extends YogFist {
 
 		{
-			spriteClass = FistSprite.Rotting.class;
+			spriteClass = JudgeSprite.class;
 
 			properties.add(Property.ACIDIC);
 		}

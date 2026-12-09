@@ -305,6 +305,7 @@ public class Assets {
 		public static final String MASTAR_HEAD	= "sprites/boss/master_head.png";
 		public static final String URO			= "sprites/boss/uro.png";
 		public static final String GAGER		= "sprites/boss/gager.png";
+		public static final String JUDGE		= "sprites/boss/Judge.png";
 
 		// ===== sprites/char/ =====              		-自机角色-
 		public static final String WARRIOR  		= "sprites/char/warrior.png";

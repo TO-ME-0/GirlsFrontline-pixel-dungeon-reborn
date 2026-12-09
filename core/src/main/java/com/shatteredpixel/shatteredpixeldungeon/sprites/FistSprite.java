@@ -26,7 +26,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.YogFist;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Beam;
 import com.shatteredpixel.shatteredpixeldungeon.effects.MagicMissile;
-import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.CorrosionParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.FlameParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.LeafParticle;
@@ -192,31 +191,6 @@ public abstract class FistSprite extends MobSprite {
 		@Override
 		public int blood() {
 			return 0xFF7F5424;
-		}
-
-	}
-
-	public static class Rotting extends FistSprite {
-
-		{
-			boltType = MagicMissile.TOXIC_VENT;
-		}
-
-		@Override
-		protected int texOffset() {
-			return 20;
-		}
-
-		@Override
-		protected Emitter createEmitter() {
-			Emitter emitter = emitter();
-			emitter.pour(Speck.factory(Speck.TOXIC), 0.25f );
-			return emitter;
-		}
-
-		@Override
-		public int blood() {
-			return 0xFFB8BBA1;
 		}
 
 	}
