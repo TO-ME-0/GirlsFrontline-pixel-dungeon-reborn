@@ -497,6 +497,9 @@ public abstract class Level implements Bundlable {
 		
 		mobs = new HashSet<>();
 		heaps = new SparseArray<>();
+		//预生成暂存列表不入档，但读档后补生成商店等内容时仍会使用
+		heapsCreating = new ArrayList<>();
+		mobsCreating = new ArrayList<>();
 		blobs = new HashMap<>();
 		plants = new SparseArray<>();
 		traps = new SparseArray<>();

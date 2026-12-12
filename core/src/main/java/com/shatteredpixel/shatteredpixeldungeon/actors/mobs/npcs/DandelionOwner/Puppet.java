@@ -47,7 +47,10 @@ public abstract class Puppet extends DirectableAlly {
         return this;
     }
     public void update(){
-        HT = (int) (hero().HT * htMul);
+        //低倍率下取整可能得到 0，至少保留 1 点生命，避免生成无法受伤也不会死亡的单位
+        boolean invalidZeroHealth = HP == 0 && HT == 0;
+        HT = Math.max(1, (int) (hero().HT * htMul));
+        if (invalidZeroHealth) HP = 1;
     }
     @Override
     public void die( Object cause ){

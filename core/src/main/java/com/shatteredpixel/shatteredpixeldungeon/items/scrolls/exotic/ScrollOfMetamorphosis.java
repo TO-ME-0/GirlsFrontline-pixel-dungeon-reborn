@@ -199,6 +199,7 @@ public class ScrollOfMetamorphosis extends ExoticScroll {
 		public Talent replacing;
 		public int tier;
 		LinkedHashMap<Talent, Integer> replaceOptions;
+		private TalentsPane list;
 
 		//for window restoring
 		public WndMetamorphReplace(){
@@ -320,12 +321,20 @@ public class ScrollOfMetamorphosis extends ExoticScroll {
 
 			top = text.bottom() + 2;
 
-			TalentsPane list = new TalentsPane(replaceOptions, tier, TalentButton.Mode.METAMORPH_REPLACE, true);
+			list = new TalentsPane(replaceOptions, tier, TalentButton.Mode.METAMORPH_REPLACE, true);
 			add(list);
 			list.setRect(0, top, 120, list.content().height());
 			resize(120, (int)Math.min(144, top + list.content().height()));
 			list.setRect(0, top, 120, this.height - top);
 			list.scrollTo(0, 0);
+		}
+
+		@Override
+		public void offset(int xOffset, int yOffset) {
+			super.offset(xOffset, yOffset);
+			if (list != null) {
+				list.setPos(list.left(), list.top()); //triggers layout, refresh content camera
+			}
 		}
 
 		@Override

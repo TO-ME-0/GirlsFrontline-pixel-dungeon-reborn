@@ -167,9 +167,16 @@ public class WndDEL extends Window {
                     Buff.affect(Dungeon.hero(), DEL.RemovingCurse.class, DEL.getMissionTimes(mission)).Remember(equip, Dungeon.hero().pos);
                 }
                 else if (mission == 3) {
-                    btnItem2.item = btnItem2.item.detach(Dungeon.hero().belongings.backpack, btnItem2.item.quantity(), 0);
+                    Item metal = Dungeon.hero().belongings.getItem(btnItem2.item.getClass());
                     int left = btnItem2.item.quantity();
-                    Catalog.countUses(btnItem2.item.getClass(), left);
+                    if (metal == null || metal.quantity() < left)
+                        return;
+                    //整组拆分会让 split 返回 null，数量大于 1 且全部取出时必须直接 detachAll
+                    if (left == metal.quantity() && left > 1)
+                        metal.detachAll(Dungeon.hero().belongings.backpack);
+                    else
+                        metal.detach(Dungeon.hero().belongings.backpack, left);
+                    Catalog.countUses(metal.getClass(), left);
                     int time = left/signalCost();
                     Dungeon.gold -= DEL.getMissionGold(mission)*time*((MissileWeapon) btnItem1.item).tier;
                     for (int i = 0; i < time; i++){

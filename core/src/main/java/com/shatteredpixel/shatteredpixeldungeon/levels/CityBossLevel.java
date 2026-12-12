@@ -226,11 +226,8 @@ public class CityBossLevel extends Level {
 		return true;
 	}
 
-	public void create(int levelDepth, int levelBranch){
-		super.create(levelDepth, levelBranch);
-		if (Dungeon.isSearch())
-			spawnShop();
-	}
+	//查种模式不再在此调用 spawnShop：重构后 build 被跳过，level.map 为 null，
+	//落位会触发 NPE；商店商品已由 createRoomContents 预生成进 heapsCreating，查种直接读取。
 	//returns a random pedestal that doesn't already have a summon inbound on it
 	public int getSummoningPos(){
 		Mob king = getKing();
