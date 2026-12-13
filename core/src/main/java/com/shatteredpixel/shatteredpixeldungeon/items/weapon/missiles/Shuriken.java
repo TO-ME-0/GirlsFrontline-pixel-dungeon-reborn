@@ -24,6 +24,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.watabou.noosa.Image;
@@ -48,7 +49,8 @@ public class Shuriken extends MissileWeapon {
 	@Override
 	protected void onThrow(int cell) {
 		super.onThrow(cell);
-		if (curUser.buff(ShurikenInstantTracker.class) == null) {
+		//仅套装版（setID != 0）沿用原 20 回合冷却机制；量产型（setID == 0）改按“刚移动”判定，不再挂冷却标记
+		if (setID != 0 && curUser.buff(ShurikenInstantTracker.class) == null) {
 			//1 less turn as the attack will be instant
 			FlavourBuff.affect(curUser, ShurikenInstantTracker.class, ShurikenInstantTracker.DURATION-1);
 		}
@@ -56,6 +58,10 @@ public class Shuriken extends MissileWeapon {
 
 	@Override
 	public float castDelay(Char user, int cell) {
+		//量产型（setID == 0）：只有本回合刚移动过才能瞬发，否则按普通投掷耗时
+		if (setID == 0) {
+			return user instanceof Hero && ((Hero) user).justMoved ? 0 : super.castDelay(user, cell);
+		}
 		return user.buff(ShurikenInstantTracker.class) != null ? super.castDelay(user, cell) : 0;
 	}
 

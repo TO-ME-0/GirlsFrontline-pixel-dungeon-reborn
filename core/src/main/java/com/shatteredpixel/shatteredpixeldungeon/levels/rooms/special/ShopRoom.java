@@ -371,7 +371,12 @@ public class ShopRoom extends SpecialRoom {
 
 		itemsToSpawn.add( new Alchemize().quantity(Random.IntRange(2, 3)));
 
-		itemsToSpawn.add(ChooseBag(Dungeon.hero().belongings));
+		//四种收纳袋都已在之前商店售出时 ChooseBag 返回 null；此处必须跳过，
+		//否则会生成空商品的货架（显示为“？”），玩家探查时 heap.peek() 为空导致崩溃。
+		Bag shopBag = ChooseBag(Dungeon.hero().belongings);
+		if (shopBag != null) {
+			itemsToSpawn.add(shopBag);
+		}
 
 
 		addFixedStock( itemsToSpawn, new PotionOfHealing() );

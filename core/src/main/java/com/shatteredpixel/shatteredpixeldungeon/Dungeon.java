@@ -586,6 +586,31 @@ public class Dungeon {
 	}
 
 	public static void dropToChasm( Item item ) {
+		//金库是独立分支层但 depth 与主层相同：裂隙里的物品若按 depth+1 转存，
+		//会被带到下一主层，从而绕过金库“只能带出一件物品”的限制。
+		//改为落在英雄附近的实地上，既不凭空销毁，也不会漏出金库
+		if (Dungeon.level instanceof VaultLevel) {
+			if (Dungeon.hero() != null) {
+				Level lvl = Dungeon.level;
+				int origin = Dungeon.hero().pos;
+				int land = -1;
+				if (lvl.passable[origin] && !lvl.pit[origin]) {
+					land = origin;
+				} else {
+					for (int n : PathFinder.NEIGHBOURS8()) {
+						int c = origin + n;
+						if (lvl.insideMap(c) && lvl.passable[c] && !lvl.pit[c]) {
+							land = c;
+							break;
+						}
+					}
+				}
+				if (land != -1) {
+					lvl.drop(item, land);
+				}
+			}
+			return;
+		}
 		int depth = depth() + 1;
 		ArrayList<Item> dropped = Dungeon.droppedItems.get( depth );
 		if (dropped == null) {

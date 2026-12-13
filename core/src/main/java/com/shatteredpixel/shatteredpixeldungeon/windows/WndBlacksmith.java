@@ -477,7 +477,7 @@ public class WndBlacksmith extends Window {
 			return item.isUpgradable()
 					&& item.isIdentified()
 					&& !item.cursed
-					&& item.level() < 2;
+					&& item.level() < 3; //最高可选 +2 的武器/护甲
 		}
 
 		@Override

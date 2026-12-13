@@ -149,8 +149,23 @@ abstract public class MissileWeapon extends Weapon {
 	}
 	@Override
 	public Item degrade() {
-		if (Dungeon.hero() != null)
-			Buff.affect(Dungeon.hero(), UpgradedSetTracker.class).levelThresholds.put(setID, trueLevel()-1);
+		if (Dungeon.hero() != null) {
+			//掉落一级后，套装记录取“同 ID 所有副本中的最高等级”，避免把整组等级记录拉低
+			int record = trueLevel() - 1;
+			if (setID != 0) {
+				for (Item i : Dungeon.hero().belongings) {
+					if (i != this && i instanceof MissileWeapon && ((MissileWeapon) i).setID == setID)
+						record = Math.max(record, i.trueLevel());
+				}
+				//投掷槽里暂存的同一套投武也参与取最大值
+				if (Dungeon.hero().belongings.thrownWeapon instanceof MissileWeapon) {
+					MissileWeapon thrown = (MissileWeapon) Dungeon.hero().belongings.thrownWeapon;
+					if (thrown != this && thrown.setID == setID)
+						record = Math.max(record, thrown.trueLevel());
+				}
+			}
+			Buff.affect(Dungeon.hero(), UpgradedSetTracker.class).levelThresholds.put(setID, record);
+		}
 		return super.degrade();
 	}
 	@Override

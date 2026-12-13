@@ -195,6 +195,9 @@ public class SeedFindScene extends PixelScene {
         }
         // 总览页：各需求物品所在楼层
         boolean[] itemsFound = new boolean[seedFinder.wantedArr.length];
+        // 已占用的实际物品：同一件物品只能对应一个需求下标，
+        // 否则同名的两个目标会重复匹配到同一件物品，楼层全部显示成同一层
+        HashSet<Item> usedItems = new HashSet<>();
         //与 SeedFinder.buildMatchIndex 同一顺序推进：每个需求的每个复制品对应一个 wantedArr 下标
         int wantedIndex = 0;
         for (Item item : seedFinder.wantedItems) {
@@ -203,7 +206,7 @@ public class SeedFindScene extends PixelScene {
             StringBuilder fl = new StringBuilder();
             for (int i = 0; i < item.quantity(); i++) {
                 for (SeedFinder.FloorData fd : seedFinder.lastFloors)
-                    if (floorHas(seedFinder, fd, item, wantedIndex, itemsFound)) {
+                    if (floorHas(seedFinder, fd, item, wantedIndex, itemsFound, usedItems)) {
                         if (fl.length() > 0) fl.append("、");
                         fl.append(fd.title);
                     }
@@ -241,7 +244,8 @@ public class SeedFindScene extends PixelScene {
                 resultTabs.add(new ResultTab(titles[g], groupText[g].toString(), false));
     }
 
-    private static boolean floorHas(SeedFinder seedFinder, SeedFinder.FloorData fd, Item item, int wantedIndex, boolean[] itemFound) {
+    private static boolean floorHas(SeedFinder seedFinder, SeedFinder.FloorData fd, Item item, int wantedIndex,
+                                    boolean[] itemFound, HashSet<Item> usedItems) {
         if (fd.impRewards != null) {
             //宝库始终只能带走一件
             if (!seedFinder.impSelect)
@@ -251,23 +255,32 @@ public class SeedFindScene extends PixelScene {
                     || wand2 != null && item != wand2)
                 return false;
             for (Item i : fd.impRewards)
-                if (seedFinder.tryMatchAt(wantedIndex, i, itemFound))
+                if (!usedItems.contains(i) && seedFinder.tryMatchAt(wantedIndex, i, itemFound)) {
+                    usedItems.add(i);
                     return seedFinder.impSelect = true;
+                }
         }
         for (SeedFinder.HeapItem hi : fd.heapItems)
-            if (seedFinder.tryMatchAt(wantedIndex, hi.item, itemFound)) return true;
+            if (!usedItems.contains(hi.item) && seedFinder.tryMatchAt(wantedIndex, hi.item, itemFound)) {
+                usedItems.add(hi.item);
+                return true;
+            }
 
         if (fd.ghostRewards != null && !seedFinder.ghostSelect)
             for (Item i : fd.ghostRewards)
-                if (seedFinder.tryMatchAt(wantedIndex, i, itemFound))
+                if (!usedItems.contains(i) && seedFinder.tryMatchAt(wantedIndex, i, itemFound)) {
+                    usedItems.add(i);
                     return seedFinder.ghostSelect = true;
+                }
 
         if (fd.wandmakerRewards != null && !seedFinder.wandmakerSelect) {
             if (wand1 != null && item != wand1)
                 return false;
             for (Item i : fd.wandmakerRewards)
-                if (seedFinder.tryMatchAt(wantedIndex, i, itemFound))
+                if (!usedItems.contains(i) && seedFinder.tryMatchAt(wantedIndex, i, itemFound)) {
+                    usedItems.add(i);
                     return seedFinder.wandmakerSelect = true;
+                }
         }
 
         return false;

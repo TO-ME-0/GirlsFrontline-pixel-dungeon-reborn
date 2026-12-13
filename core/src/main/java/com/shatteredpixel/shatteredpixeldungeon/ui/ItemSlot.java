@@ -23,6 +23,7 @@ package com.shatteredpixel.shatteredpixeldungeon.ui;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
@@ -279,8 +280,11 @@ public class ItemSlot extends Button {
 		int trueLvl = item.visiblyUpgraded();
 		int buffedLvl = item.buffedVisiblyUpgraded();
 
+		//未开启辅助鉴定时 guessingLevel() 恒为 0，若仍显示“+0?”会把所有未鉴定装备标成疑似+0，纯属误导
+		boolean guessedLvl = !item.levelKnown && SPDSettings.isAutoIdentify() && item.hasGuessingLevel();
+
 		if (item.levelKnown && (trueLvl != 0 || buffedLvl != 0)
-				|| !item.levelKnown && item.hasGuessingLevel()) {
+				|| guessedLvl) {
 			String text =  Messages.format( TXT_LEVEL, buffedLvl );
 			if (!item.levelKnown && !Dungeon.isGameMode(WndStartGame.GameMode.IDENTIFY))
 				text += "?";
