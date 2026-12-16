@@ -845,14 +845,14 @@ public class Armor extends EquipableItem {
 		if (levelKnown) {
 			info += "\n\n" + Messages.get(Armor.class, "curr_absorb", DRMin(), DRMax(), STRReq(true));
 			
-			if (STRReq(true) > Dungeon.hero().STR()) {
+			if (Dungeon.hero() != null && STRReq(true) > Dungeon.hero().STR()) {
 				info += " " + Messages.get(Armor.class, "too_heavy");
 			}
 		} else {
             int lvl = TextGuessingBuffedLevel();
 			info += "\n\n" + Messages.get(Armor.class, "avg_absorb", DRMin(lvl), DRMax(lvl), STRReq(false));
 
-			if (STRReq(false) > Dungeon.hero().STR()) {
+			if (Dungeon.hero() != null && STRReq(false) > Dungeon.hero().STR()) {
 				info += " " + Messages.get(Armor.class, "probably_too_heavy");
 			}
 		}

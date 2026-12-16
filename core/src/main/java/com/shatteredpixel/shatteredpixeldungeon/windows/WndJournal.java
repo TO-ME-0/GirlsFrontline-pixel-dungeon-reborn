@@ -30,6 +30,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Bestiary;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
@@ -61,6 +62,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SA.SurpriseAt
 import com.shatteredpixel.shatteredpixeldungeon.custom.utils.BuffScanner;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.LevelTeleporter;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
+import com.shatteredpixel.shatteredpixeldungeon.journal.CatalogProperty;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Document;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
@@ -988,6 +990,24 @@ public class WndJournal extends WndTabbed {
 
 	}
 
+	//标题界面查看图鉴时没有正在冒险的英雄，直接用占位英雄取数值会套用它的力量，
+	//触发“太重”惩罚把数值压成 0（例如护盾显示 0~0）。这里临时挂一个空背包、力量充足的
+	//预览英雄来渲染说明，渲染后立即还原，既不改动游戏状态也能显示通常数值。
+	private static String catalogItemText(Item item, boolean descOnly) {
+		if (!TitleScene) {
+			return descOnly ? item.desc() : item.info();
+		}
+		Hero real = Dungeon.hero();
+		Hero preview = new Hero(HeroClass.WARRIOR);
+		preview.STR = 99;
+		Dungeon.hero(preview);
+		try {
+			return descOnly ? item.desc() : item.info();
+		} finally {
+			Dungeon.hero(real);
+		}
+	}
+
 	public static class CatalogTab extends Component {
 
 		private RedButton[] itemButtons;
@@ -1174,54 +1194,13 @@ public class WndJournal extends WndTabbed {
 			grid.scrollTo(0, scrollPositions[currentItemIdx]);
 		}
 
-		//TODO 这个理应放到各个类里边，默认返回null，重写返回注解效果，然后property非null时，附页展示其机制。
-		private static String property(MeleeWeapon weapon) {
-			weapon.update();
-			//先记录枪种标签，Cypros等武器在下方模式切换过程中会改变自身标签
-			KindOfWeapon.Tag tag = weapon.tag();
-			String info = "";
-			if (weapon instanceof Cypros) {
-				info += Messages.format("该武器阶数_%d_。\n", weapon.tier);
-				((Cypros) weapon).setMode(Cypros.Mode.MAGNUM, false);
-				((Cypros) weapon).setMode(Cypros.Mode.TRAVAILLER, false);
-				info += Messages.format("_特拉维小姐_:基础面板属性_%.1f_~_%.1f_，成长_%.1f_~_%.1f_，攻击距离_%d_，攻击延迟/后摇_%.3f_，精度乘数_%.3f_。基础防御_0_~_%d_，防御成长_0_~_%d_。",
-						((Cypros) weapon).minBaseDmg(0), ((Cypros) weapon).maxBaseDmg(0),
-						weapon.minUpgrade(1), ((Cypros) weapon).maxUpgrade(0, 1),
-						weapon.RCH, weapon.DLY, weapon.ACC, weapon.DEF, weapon.DEFUPGRADE);
-				info += "\n\n";
-				((Cypros) weapon).setMode(Cypros.Mode.CONFIRE, false);
-				info += Messages.format("_康菲尔小姐_:基础面板属性_%.1f_~_%.1f_，成长_%.1f_~_%.1f_，攻击距离_%d_，攻击延迟/后摇_%.3f_，精度乘数_%.3f_。在伏击时的伤害区间改写为当前的区间的_%.1f_%%~_100_%%。",
-						((Cypros) weapon).minBaseDmg(1), ((Cypros) weapon).maxBaseDmg(1),
-						weapon.minUpgrade(1), ((Cypros) weapon).maxUpgrade(1, 1),
-						weapon.RCH, weapon.DLY, weapon.ACC, ((Cypros) weapon).surpriseMultiplier * 100);
-				info += "\n\n";
-				((Cypros) weapon).setMode(Cypros.Mode.MAGNUM, false);
-				info += Messages.format("_马格南婚礼_:基础面板属性_%.1f_~_%.1f_，成长_%.1f_~_%.1f_，攻击距离_%d_，攻击延迟/后摇_%.3f_，精度乘数_%.3f_。在伏击时的伤害区间改写为当前的区间的_%.1f_%%~_100_%%。",
-						((Cypros) weapon).minBaseDmg(2), ((Cypros) weapon).maxBaseDmg(2),
-						weapon.minUpgrade(1), ((Cypros) weapon).maxUpgrade(2, 1),
-						weapon.RCH, weapon.DLY, weapon.ACC, ((Cypros) weapon).surpriseMultiplier * 100);
-			} else {
-				info += Messages.format("该武器阶数_%d_，基础面板属性_%.1f_~_%.1f_，成长_%.1f_~_%.1f_，攻击距离_%d_，攻击延迟/后摇_%.3f_，精度乘数_%.3f_。",
-						weapon.tier,
-						weapon.minBaseDmg(), weapon.maxBaseDmg(),
-						weapon.minUpgrade(1), weapon.maxUpgrade(1),
-						weapon.RCH, weapon.DLY, weapon.ACC);
-				if (weapon.DEF > 0)
-					info += Messages.format("基础防御_0_~_%d_。", weapon.DEF);
-				if (weapon.DEFUPGRADE > 0)
-					info += Messages.format("防御成长_0_~_%d_。", weapon.DEFUPGRADE);
-				if (weapon instanceof Launcher)
-					info += "\n该类武器对_.50_有伤害加成。";
-				else if (weapon instanceof SurpriseAttack)
-					info += Messages.format("\n该类武器在伏击时的伤害区间改写为当前的区间的_%.1f_%%~_100_%%。", ((SurpriseAttack) weapon).damageMin * 100);
+		//图鉴注解统一由各类自身实现：property() 返回 null 时不显示感叹号，非 null 时详情页展示
+		private static String property(Item item) {
+			if (item instanceof CatalogProperty) {
+				String property = ((CatalogProperty) item).property();
+				return property == null ? "" : property;
 			}
-			//追加枪种标签，无标签（NONE）的武器不显示该行
-			if (tag != KindOfWeapon.Tag.NONE)
-				info += Messages.get(CatalogTab.class, "weapon_tag", tag.label());
-			//可插入丹德莱抽卡器的武器额外标注
-			if (WeaponToCard.isCardCompatible(weapon))
-				info += Messages.get(CatalogTab.class, "card_compatible");
-			return info;
+			return "";
 		}
 
 		private static void addGridItems(ScrollingGridPane grid, Collection<Class<?>> classes) {
@@ -1242,8 +1221,7 @@ public class WndJournal extends WndTabbed {
 					//Item总是要进行存读档操作的，所以必定非null
 					item.canNote = item.canShowNote = false;
 
-					if (item instanceof MeleeWeapon)
-						property = property((MeleeWeapon) item);
+					property = property(item);
 					if (seen) {
 						if (item instanceof Ring) {
 							((Ring) item).anonymize();
@@ -1267,9 +1245,9 @@ public class WndJournal extends WndTabbed {
 						title = Messages.titleCase(item.name());
 						//some items don't include direct stats, generally when they're not applicable
 						if (item instanceof ClassArmor || item instanceof SpiritBow) {
-							desc += item.desc();
+							desc += catalogItemText(item, true);
 						} else {
-							desc += item.info();
+							desc += catalogItemText(item, false);
 						}
 
 						if (Catalog.useCount(itemClass) > 0) {
@@ -1372,6 +1350,7 @@ public class WndJournal extends WndTabbed {
 				Image icon = null;
 				String title = null;
 				String desc = null;
+				String property = "";
 				if (Mob.class.isAssignableFrom(entityCls)) {
 
 					mob = (Mob) Reflection.newInstance(entityCls);
@@ -1398,6 +1377,11 @@ public class WndJournal extends WndTabbed {
 					if (seen) {
 						title = Messages.titleCase(mob.name());
 						desc = mob.description();
+						//怪物类图鉴注解（含任务 NPC）同样走 property() 接口
+						if (mob instanceof CatalogProperty) {
+							String p = ((CatalogProperty) mob).property();
+							property = p == null ? "" : p;
+						}
 						//标注敌对阵营（帕拉蒂斯/正规军/铁血工造），无阵营的怪物不显示
 						if (mob.faction != Mob.Faction.NONE) {
 							desc += Messages.get(CatalogTab.class, "faction_" + mob.faction.name().toLowerCase(Locale.ROOT));
@@ -1426,6 +1410,10 @@ public class WndJournal extends WndTabbed {
 					if (seen) {
 						title = Messages.titleCase(trap.name());
 						desc = trap.desc();
+						if (trap instanceof CatalogProperty) {
+							String p = ((CatalogProperty) trap).property();
+							property = p == null ? "" : p;
+						}
 						if (Bestiary.encounterCount(entityCls) > 0) {
 							desc += "\n\n" + Messages.get(CatalogTab.class, "trap_count", Bestiary.encounterCount(entityCls));
 						}
@@ -1444,6 +1432,10 @@ public class WndJournal extends WndTabbed {
 					if (seen) {
 						title = Messages.titleCase(plant.name());
 						desc = plant.desc();
+						if (plant instanceof CatalogProperty) {
+							String p = ((CatalogProperty) plant).property();
+							property = p == null ? "" : p;
+						}
 						if (Bestiary.encounterCount(entityCls) > 0) {
 							desc += "\n\n" + Messages.get(CatalogTab.class, "plant_count", Bestiary.encounterCount(entityCls));
 						}
@@ -1464,11 +1456,14 @@ public class WndJournal extends WndTabbed {
 				Mob finalMob = mob;
 				String finalTitle = title;
 				String finalDesc = desc;
+				String finalProperty = property;
 				ScrollingGridPane.GridItem gridItem = new ScrollingGridPane.GridItem(icon, seen) {
 					@Override
 					public void onClick() {
                         Window window;
-                        if (seen && finalMob != null)
+                        if (!finalProperty.isEmpty())
+                            window = new WndJournalItem(icon, finalTitle, finalDesc, finalProperty, seen);
+                        else if (seen && finalMob != null)
                             window = new WndJournalElse(finalMob, finalTitle, finalDesc);
                         else
                             window = new WndJournalElse(new Image(icon), finalTitle, finalDesc);

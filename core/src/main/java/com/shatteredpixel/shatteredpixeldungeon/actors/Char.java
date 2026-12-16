@@ -86,6 +86,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.CrystalSpire;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Disloli;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Elemental;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollGeomancer;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Prowler;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.ImmortalShieldAffecter;
 import com.shatteredpixel.shatteredpixeldungeon.items.DandelionOwner.CardCalculator;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
@@ -366,6 +367,9 @@ public abstract class Char extends Actor {
 
 			int dr = enemy.drRoll();
 
+			//破甲只削减护甲减免，格挡roll在下面单独叠加，因此不受影响
+			dr = Math.max(0, dr - armorPierce());
+
 			Blocking.BlockBuff block = enemy.buff(Blocking.BlockBuff.class);
 			if (block != null)  dr += block.blockingRoll();
 
@@ -405,6 +409,9 @@ public abstract class Char extends Actor {
 			}
 
 			dmg += dmgBonus;
+
+			//友方增益光环（如巡游者）：只对同阵营的友军攻击生效
+			dmg += Prowler.friendlyAuraDamageBonus(this);
 
 			//friendly endure
 			Endure.EndureTracker endure = buff(Endure.EndureTracker.class);
@@ -591,6 +598,11 @@ public abstract class Char extends Actor {
 	}
 
 	public int drRoll() {
+		return 0;
+	}
+
+	//破甲：攻击方本次攻击无视的护甲点数，默认为 0；特殊怪物可覆写（如痛击者战斗初期的无视护甲）
+	public int armorPierce(){
 		return 0;
 	}
 

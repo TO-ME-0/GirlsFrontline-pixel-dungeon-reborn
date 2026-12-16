@@ -75,6 +75,10 @@ abstract public class KindOfWeapon extends EquipableItem {
 
 	@Override
 	public boolean isEquipped( Hero hero ) {
+		//图鉴等无英雄场景下直接返回未装备，避免空指针
+		if (hero == null) {
+			return false;
+		}
 		return hero.belongings.weapon() == this && hero.belongings.weapon == this || ownerBuff instanceof EquipmentBuff && ownerBuff.target == hero;
 	}
 

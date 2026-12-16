@@ -723,6 +723,60 @@ public class VaultLevel extends CityLevel {
 		vaultExtras.clear();
 	}
 
+	//金库物品随机落位的补强：基础判据只看单格能否通行，不判断从入口是否走得到，
+	//例如 VaultTokensRoom 锁门后的神龛区也会被选中。这里要求落点必须在入口的可达范围内，
+	//重掷多次仍不满足时退回原判据，避免极端布局下一件物品都放不下
+	@Override
+	protected int randomDropCell() {
+		boolean[] reachable = null;
+		for (int i = 0; i < 30; i++) {
+			int cell = super.randomDropCell();
+			if (cell < 0) {
+				return cell;
+			}
+			if (reachable == null) {
+				reachable = reachableFromEntrance();
+			}
+			if (reachable[cell]) {
+				return cell;
+			}
+		}
+		return super.randomDropCell();
+	}
+
+	//以"不可通行格、锁门"为阻挡，从入口做一次四方向洪泛，得到本次能正常走到的格子
+	private boolean[] reachableFromEntrance() {
+		boolean[] reachable = new boolean[length()];
+		if (!passable[entrance]) {
+			return reachable;
+		}
+		int w = width();
+		int[] dirs = {-1, 1, -w, w};
+		int[] queue = new int[length()];
+		int head = 0, tail = 0;
+		queue[tail++] = entrance;
+		reachable[entrance] = true;
+		while (head < tail) {
+			int c = queue[head++];
+			for (int i = 0; i < dirs.length; i++) {
+				int n = c + dirs[i];
+				if (n < 0 || n >= length() || reachable[n] || !passable[n]) {
+					continue;
+				}
+				//水平方向跨行回绕视为不可达
+				if (i < 2 && n / w != c / w) {
+					continue;
+				}
+				if (map[n] == Terrain.LOCKED_DOOR || map[n] == Terrain.LOCKED_EXIT) {
+					continue;
+				}
+				reachable[n] = true;
+				queue[tail++] = n;
+			}
+		}
+		return reachable;
+	}
+
 	private void clearGrassForVault(int cell){
 		if (map[cell] == Terrain.HIGH_GRASS || map[cell] == Terrain.FURROWED_GRASS) {
 			map[cell] = Terrain.GRASS;

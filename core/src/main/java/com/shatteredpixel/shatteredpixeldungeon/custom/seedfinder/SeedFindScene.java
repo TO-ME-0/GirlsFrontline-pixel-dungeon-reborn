@@ -17,9 +17,11 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.X1Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.X2Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.X3Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.X4Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.XArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.Maccol;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.SaltyZongzi;
@@ -29,6 +31,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.TrinketCatalyst;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SMG.P90;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -37,7 +40,6 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.SecondTitleScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Archs;
-import com.shatteredpixel.shatteredpixeldungeon.ui.CheckBox;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ExitButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
 import com.shatteredpixel.shatteredpixeldungeon.ui.OptionSlider;
@@ -56,8 +58,8 @@ import com.shatteredpixel.shatteredpixeldungeon.windows.WndRanking;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndSettings;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndStartGame;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndTabbed;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndWarehouse;
 import com.watabou.noosa.Camera;
-import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.PointerArea;
@@ -549,12 +551,35 @@ public class SeedFindScene extends PixelScene {
         return currentFloor < 17 || wand2 != null || impReward != null;
     }
 
+    //P90 是否进入生成池：需在机密商店永久解锁，且在 0 层仓库开启生成开关
+    private static boolean p90InPool() {
+        return SPDSettings.p90Unlocked() && SPDSettings.p90Spawn();
+    }
+
+    //X 系列外骨骼（X2-X4）是否进入生成池：需永久解锁且替换 T2-T4 概率不为 0
+    private static boolean exoInPool() {
+        return SPDSettings.exoArmorUnlocked() && SPDSettings.exoSpawnMode() > 0;
+    }
+
+    //候选物品是否在当前生成池内（P90 常态权重为 0，需按仓库开关决定）
+    private static boolean inSpawnPool(Class<?> cls) {
+        return cls != P90.class || p90InPool();
+    }
+
+    //已选外骨骼是否仍可能产出：X1 走初始护甲开关，X2-X4 走替换概率
+    private static boolean exoItemInPool(XArmor armor) {
+        if (!SPDSettings.exoArmorUnlocked())
+            return false;
+        return armor instanceof X1Armor ? SPDSettings.exoT1Spawn() : SPDSettings.exoSpawnMode() > 0;
+    }
+
     // ======================== 新窗口（仅第一页实现，其余留空） ========================
     private final class WndFinder extends WndTabbed {
+        private static final int TAB_RESERVE = 18; //页签栏占用高度，避免内容被遮挡
         private final int winW;
         private final int winH;
-        private final Component[] pages = new Component[5];
-        private final Tab[] tabs = new Tab[5];
+        private final Component[] pages = new Component[6];
+        private final Tab[] tabs = new Tab[6];
         private RedButton testBtn;
         private RenderedTextBlock page1Info;
 
@@ -567,12 +592,15 @@ public class SeedFindScene extends PixelScene {
             // 含 ScrollPane 的窗口必须最先 resize
             resize(winW, winH);
 
-            // ---- 五个页签，initPage 内部同时添加页和 Tab ----
+            // ---- 六个页签，initPage 内部同时添加页和 Tab ----
             initPage(0, settingPage(),       Icons.get(Icons.PREFS));
             initPage(1, equipmentPane(),     new ItemSprite(ItemSpriteSheet.WEAPON_HOLDER));
             initPage(2, stackablePage(),     new ItemSprite(ItemSpriteSheet.POTION_HOLDER));
             initPage(3, listPage(),          Icons.get(Icons.BACKPACK));
             initPage(4, startFindingPane(),  Icons.get(Icons.TARGET));
+            initPage(5, warehousePage(),     new ItemSprite(ItemSpriteSheet.CHEST));
+            //仓库页底部有确认按钮，需为页签栏预留高度，否则按钮会被页签遮挡而点不到
+            pages[5].setRect(0, 0, winW, winH - TAB_RESERVE);
 
             layoutTabs();
             // 初始只显示第一页（select(0) 仅对 tab[0] 调 select(true)，其余需手动隐藏）
@@ -733,7 +761,8 @@ public class SeedFindScene extends PixelScene {
                 g = new ItemGroup(Catalog.valueOf("MELEE_WEAPONS_T" + (t + 1)).title());
                 g.items.add(Holder.meleeHolder[t]);
                 for (int i = 0; i < category.classes.length; i++)
-                    if (category.probs[i] >= 0f)
+                    //P90 常态权重为 0，需按 0 层仓库的生成开关决定是否列入候选
+                    if (category.probs[i] >= 0f && inSpawnPool(category.classes[i]))
                         g.items.add((Class<? extends Item>) category.classes[i]);
                 groups.add(g);
             }
@@ -757,9 +786,12 @@ public class SeedFindScene extends PixelScene {
                 if (category.probs[i] >= 0f)
                     g.items.add((Class<? extends Item>) category.classes[i]);
             //X 系列外骨骼：randomArmor 替换 T2-T4 护甲的产物，不在 ARMOR.classes 中，需手动列入候选
-            g.items.add(X2Armor.class);
-            g.items.add(X3Armor.class);
-            g.items.add(X4Armor.class);
+            //仅在外骨骼已解锁且替换概率不为 0 时才会产出
+            if (exoInPool()) {
+                g.items.add(X2Armor.class);
+                g.items.add(X3Armor.class);
+                g.items.add(X4Armor.class);
+            }
             groups.add(g);
 
             // wands
@@ -945,6 +977,57 @@ public class SeedFindScene extends PixelScene {
         }
 
 
+        //第六页仓库生成设置：直接复用 0 层储存仓库的界面组件，确认后刷新本窗口的物品页与清单
+        private Component warehousePage() {
+            return new WndWarehouse.Pane() {
+                @Override
+                protected void onConfirm() {
+                    //生成池已由确认按钮回写并刷新，这里重建物品页并过滤不再合规的已选项
+                    rebuildItemPages();
+                    filterWantedItems();
+                }
+            };
+        }
+
+        //重建第 2/3 页（装备、堆叠物），使候选物品跟随最新的生成池
+        private void rebuildItemPages() {
+            replacePage(1, equipmentPane());
+            replacePage(2, stackablePage());
+        }
+
+        //替换指定页：页签数量与切页逻辑不变，只换页面内容
+        private void replacePage(int index, Component page) {
+            Component old = pages[index];
+            if (old instanceof ScrollingGridPane) {
+                //GridItem 内部有 PointerArea，必须显式 clear 才能真正注销点击区，否则残留幽灵点击区域
+                ((ScrollingGridPane) old).clear();
+            }
+            if (old.parent != null) remove(old);
+            old.destroy();
+
+            pages[index] = page;
+            add(page);
+            //重建时停留在仓库页，新页保持隐藏，等切换页签时由 Tab 的 select 回调显示
+            page.visible = page.active = false;
+            page.setRect(0, 0, winW, winH);
+        }
+
+        //按当前生成池过滤已选清单：生成被关闭的物品不再可能产出，直接移除
+        private void filterWantedItems() {
+            boolean changed = false;
+            for (Item item : wantedItems.toArray(new Item[0])) {
+                if (item instanceof P90 && !p90InPool()) {
+                    removeItem(item);
+                    changed = true;
+                } else if (item instanceof XArmor && !exoItemInPool((XArmor) item)) {
+                    removeItem(item);
+                    changed = true;
+                }
+            }
+            if (changed)
+                updateList();
+        }
+
         //第五页文字清单+开始查询
         private Component startFindingPane() {
             return summary;
@@ -1011,44 +1094,13 @@ public class SeedFindScene extends PixelScene {
                 missingSlider.setRect(1, pos, w - 2, 24);
                 pos = missingSlider.bottom() + 4;
 
-                // —— 仓库生成开关联动：与 0 层储存仓库共用 SPDSettings，双向同步 ——
-                // P90 入池：需已在机密商店永久解锁，未解锁置灰不可调（保证查种结果=真实局内）
-                CheckBox p90Box = new CheckBox("P90 加入生成池") {
-                    @Override
-                    protected void onClick() {
-                        if (!SPDSettings.p90Unlocked()) return;
-                        super.onClick();
-                        SPDSettings.p90Spawn(checked());
-                        Generator.refreshUnlockables();
-                    }
-                };
-                p90Box.checked(SPDSettings.p90Unlocked() && SPDSettings.p90Spawn());
-                if (!SPDSettings.p90Unlocked()) { p90Box.active = false; p90Box.alpha(0.4f); }
-                content.add(p90Box);
-                p90Box.setRect(1, pos, w - 2, 18);
-                pos = p90Box.bottom() + 4;
-
-                // X 外骨骼替换 T2-T4 概率：0% / 50% / 100%，需已永久解锁，未解锁置灰
-                OptionSlider exoSlider = new OptionSlider("X外骨骼替换T2-T4概率", "0%", "100%", 0, 2) {
-                    @Override
-                    protected void onChange() {
-                        if (!SPDSettings.exoArmorUnlocked()) return;
-                        SPDSettings.exoSpawnMode(getSelectedValue());
-                        Generator.refreshUnlockables();
-                    }
-                };
-                exoSlider.setSelectedValue(SPDSettings.exoArmorUnlocked() ? SPDSettings.exoSpawnMode() : 0);
-                content.add(exoSlider);
-                exoSlider.setRect(1, pos, w - 2, 24);
-                if (!SPDSettings.exoArmorUnlocked()) {
-                    exoSlider.active = false;
-                    //OptionSlider 继承自 Component 无 alpha()，用半透明遮罩实现置灰禁用
-                    ColorBlock exoDim = new ColorBlock(w - 2, 24, 0x99000000);
-                    exoDim.x = 1;
-                    exoDim.y = pos;
-                    content.add(exoDim);
-                }
-                pos = exoSlider.bottom() + 4;
+                // —— 仓库生成开关已移到「仓库」页签（复用 0 层储存仓库界面，确认后才生效） ——
+                RenderedTextBlock spawnHint = PixelScene.renderTextBlock(
+                        "P90 与 X 外骨骼的生成设置已移至「仓库」页签，修改后点确认生效。", 6);
+                content.add(spawnHint);
+                spawnHint.maxWidth((int) w - 2);
+                spawnHint.setRect(1, pos, w - 2, 0);
+                pos = spawnHint.bottom() + 4;
 
                 startBtn = new RedButton("开始查找") {
                     @Override

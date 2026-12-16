@@ -21,12 +21,23 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.items.Torch;
+import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.DragunSprite;
+import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
 
 public class Dragun extends Mob {
+
+    //被惊动（进入战斗状态）后的前 4 个游戏回合内，攻击距离 +1
+    public static final int RANGE_BONUS_TURNS = 4;
+    public static final int RANGE_BONUS = 1;
+
+    protected int rangeBonusTurns = 0;
+    //上一回合是否已处于战斗状态，用于侦测“刚进入战斗”
+    private boolean wasHunting = false;
 
     {
         spriteClass = DragunSprite.class;
@@ -60,5 +71,50 @@ public class Dragun extends Mob {
     @Override
     public int drRoll() {
         return Random.NormalIntRange(0, 5);
+    }
+
+    @Override
+    protected boolean act() {
+        //刚进入战斗状态：开启攻击距离加成（本回合的攻击即可生效）
+        if (!wasHunting && state == HUNTING) {
+            rangeBonusTurns = RANGE_BONUS_TURNS;
+        }
+        wasHunting = state == HUNTING;
+
+        boolean result = super.act();
+
+        //按游戏回合递减加成剩余回合数
+        if (rangeBonusTurns > 0) rangeBonusTurns--;
+
+        return result;
+    }
+
+    @Override
+    protected boolean canAttack( Char enemy ) {
+        if (super.canAttack( enemy )) return true;
+
+        //加成期间可以攻击到 2 格外的目标，但仍需视线通畅，避免隔墙攻击
+        if (rangeBonusTurns > 0 && Dungeon.level.distance( pos, enemy.pos ) <= 1 + RANGE_BONUS) {
+            return new Ballistica( pos, enemy.pos, Ballistica.PROJECTILE ).collisionPos == enemy.pos;
+        }
+
+        return false;
+    }
+
+    private static final String RANGE_BONUS_LEFT = "range_bonus_left";
+    private static final String WAS_HUNTING = "was_hunting";
+
+    @Override
+    public void storeInBundle( Bundle bundle ) {
+        super.storeInBundle( bundle );
+        bundle.put( RANGE_BONUS_LEFT, rangeBonusTurns );
+        bundle.put( WAS_HUNTING, wasHunting );
+    }
+
+    @Override
+    public void restoreFromBundle( Bundle bundle ) {
+        super.restoreFromBundle( bundle );
+        rangeBonusTurns = bundle.getInt( RANGE_BONUS_LEFT );
+        wasHunting = bundle.getBoolean( WAS_HUNTING );
     }
 }

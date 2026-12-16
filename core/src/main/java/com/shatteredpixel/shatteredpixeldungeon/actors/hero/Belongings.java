@@ -438,58 +438,59 @@ public class Belongings implements Iterable<Item> {
 		private final Iterator<ItemBuff> itemBuffIterator = owner.buffs(ItemBuff.class).iterator();
 		//副护甲作为主护甲的私有从属，跟随主护甲一起参与遍历
 		private final Item[] equipped = {weapon, armor, artifact, misc, ring};
-		//缓存的buff物品，保证hasNext与next消费一致（部分buff的item可能为null，如未来之星补挂的GunSwap）
-		private Item buffItem = null;
-		private boolean buffScanned = false;
+		//缓存"下一个"元素：hasNext 与 next 共用同一份扫描结果，
+		//避免两者分别计算时状态不一致而抛出 NoSuchElementException（如背包内容在两次调用间变化）
+		private Item nextItem = null;
+		private boolean nextReady = false;
 
-		private Item scanBuffItem() {
-			if (!buffScanned) {
-				buffScanned = true;
-				buffItem = null;
-				while (itemBuffIterator.hasNext()) {
-					Item item = itemBuffIterator.next().item();
-					if (item != null) {
-						buffItem = item;
-						break;
-					}
+		//把扫描结果固化到 nextItem，buff 中 item 为 null 的（如未来之星补挂的 GunSwap）直接跳过
+		private void fetch() {
+			if (nextReady) {
+				return;
+			}
+			nextReady = true;
+			nextItem = null;
+
+			while (index < equipped.length) {
+				Item e = equipped[index++];
+				if (e != null) {
+					iterIndex = 0;
+					nextItem = e;
+					return;
 				}
 			}
-			return buffItem;
+
+			while (itemBuffIterator.hasNext()) {
+				Item item = itemBuffIterator.next().item();
+				if (item != null) {
+					iterIndex = 1;
+					nextItem = item;
+					return;
+				}
+			}
+
+			if (backpackIterator.hasNext()) {
+				iterIndex = 2;
+				nextItem = backpackIterator.next();
+			}
 		}
 
 		@Override
 		public boolean hasNext() {
-
-			for (int i=index; i < equipped.length; i++) {
-				if (equipped[i] != null) {
-					return true;
-				}
-			}
-
-			return scanBuffItem() != null || backpackIterator.hasNext();
+			fetch();
+			return nextItem != null;
 		}
 
 		@Override
 		public Item next() {
-			Item item;
-			iterIndex = 0;
-			while (index < equipped.length && (item = equipped[index++]) != null)
-					return item;
-
-			iterIndex = 1;
-			item = scanBuffItem();
-			if (item != null) {
-				buffItem = null;
-				buffScanned = false;
-				return item;
+			fetch();
+			if (nextItem == null) {
+				throw new NoSuchElementException();
 			}
-
-			iterIndex = 2;
-			if (backpackIterator.hasNext()) {
-				return backpackIterator.next();
-			}
-
-			throw new NoSuchElementException();
+			Item result = nextItem;
+			nextItem = null;
+			nextReady = false;
+			return result;
 		}
 
 		@Override

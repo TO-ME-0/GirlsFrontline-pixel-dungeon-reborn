@@ -21,12 +21,18 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ProwlerSprite;
 import com.watabou.utils.Random;
 
 public class Prowler extends Mob {
+	
+	//友方增伤光环：以巡游者为中心 1 格半径内、同阵营且存活的友军，攻击伤害 +1~2（每次攻击随机）
+	public static final int AURA_RANGE = 1;
+	public static final int AURA_BONUS_MIN = 1;
+	public static final int AURA_BONUS_MAX = 2;
 	
 	{
 		spriteClass = ProwlerSprite.class;
@@ -55,5 +61,24 @@ public class Prowler extends Mob {
 	@Override
 	public int drRoll() {
 		return Random.NormalIntRange(0, 2);
+	}
+	
+	//攻击方（attacker）周围 1 格内若有同阵营的存活巡游者，则本次攻击伤害追加 1~2 点。
+	//只对怪物友军生效：英雄不是 Mob，中立阵营（Faction.NONE）也不受影响，因此不会给敌人加成。
+	public static int friendlyAuraDamageBonus( Char attacker ) {
+		if (!(attacker instanceof Mob)) return 0;
+		
+		Mob mob = (Mob)attacker;
+		if (mob.faction == Faction.NONE) return 0;
+		
+		for (Mob other : Dungeon.level.mobs) {
+			if (other == mob || !(other instanceof Prowler)) continue;
+			if (other.faction != mob.faction || !other.isAlive()) continue;
+			if (Dungeon.level.distance( other.pos, mob.pos ) <= AURA_RANGE) {
+				return Random.NormalIntRange( AURA_BONUS_MIN, AURA_BONUS_MAX );
+			}
+		}
+		
+		return 0;
 	}
 }

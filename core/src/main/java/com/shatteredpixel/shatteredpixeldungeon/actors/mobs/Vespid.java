@@ -26,6 +26,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ShieldBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vertigo;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Weakness;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -52,6 +54,25 @@ public class Vespid extends Mob {
 	}
 	
 	protected boolean hasRaged = false;
+	
+	//累计命中次数：每 3 次命中对目标施加 2 回合虚弱 + 2 回合幻惑，未命中不计数
+	public static final int HITS_TO_DEBUFF = 3;
+	public static final float DEBUFF_DURATION = 2f;
+	protected int hitCounter = 0;
+	
+	@Override
+	public int attackProc( Char enemy, int damage ) {
+		damage = super.attackProc( enemy, damage );
+		
+		//attackProc 只在命中后调用，因此这里计数即为“命中次数”
+		if (++hitCounter >= HITS_TO_DEBUFF) {
+			hitCounter = 0;
+			Buff.prolong( enemy, Weakness.class, DEBUFF_DURATION );
+			Buff.prolong( enemy, Vertigo.class, DEBUFF_DURATION );
+		}
+		
+		return damage;
+	}
 	
 	@Override
 	public int damageRoll() {
@@ -101,17 +122,20 @@ public class Vespid extends Mob {
 	}
 	
 	private static final String HAS_RAGED = "has_raged";
+	private static final String HIT_COUNTER = "hit_counter";
 	
 	@Override
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
 		bundle.put(HAS_RAGED, hasRaged);
+		bundle.put(HIT_COUNTER, hitCounter);
 	}
 	
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
 		hasRaged = bundle.getBoolean(HAS_RAGED);
+		hitCounter = bundle.getInt(HIT_COUNTER);
 	}
 	
 	public static class VespidRage extends ShieldBuff {

@@ -25,9 +25,15 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.items.DandelionOwner.WeaponToCard;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Launcher.Launcher;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SA.SurpriseAttack;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndJournal;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndJournal.CatalogTab;
 import com.watabou.utils.Random;
 
 public class MeleeWeapon extends Weapon {
@@ -141,7 +147,8 @@ public class MeleeWeapon extends Weapon {
 	public String statsInfo(){
         if(DEF>0||DEFUPGRADE>0){
             int REM =0;
-            if(Dungeon.hero().STR() < this.STRReq()){
+            //图鉴等无英雄场景下不能套用力量差，否则会被压成 0，这里只按通常数值显示
+            if(Dungeon.hero() != null && Dungeon.hero().STR() < this.STRReq()){
                 REM -= 2*(this.STRReq() - Dungeon.hero().STR());
             }
             String defInfo;
@@ -157,6 +164,56 @@ public class MeleeWeapon extends Weapon {
             return defInfo;
         }
 		return Messages.get(this, "stats_desc");
+	}
+
+	@Override
+	public String property() {
+		update();
+		//先记录枪种标签，Cypros等武器在下方模式切换过程中会改变自身标签
+		KindOfWeapon.Tag tag = tag();
+		String info = "";
+		if (this instanceof Cypros) {
+			info += Messages.format("该武器阶数_%d_。\n", tier);
+			((Cypros) this).setMode(Cypros.Mode.MAGNUM, false);
+			((Cypros) this).setMode(Cypros.Mode.TRAVAILLER, false);
+			info += Messages.format("_特拉维小姐_:基础面板属性_%.1f_~_%.1f_，成长_%.1f_~_%.1f_，攻击距离_%d_，攻击延迟/后摇_%.3f_，精度乘数_%.3f_。基础防御_0_~_%d_，防御成长_0_~_%d_。",
+					((Cypros) this).minBaseDmg(0), ((Cypros) this).maxBaseDmg(0),
+					minUpgrade(1), ((Cypros) this).maxUpgrade(0, 1),
+					RCH, DLY, ACC, DEF, DEFUPGRADE);
+			info += "\n\n";
+			((Cypros) this).setMode(Cypros.Mode.CONFIRE, false);
+			info += Messages.format("_康菲尔小姐_:基础面板属性_%.1f_~_%.1f_，成长_%.1f_~_%.1f_，攻击距离_%d_，攻击延迟/后摇_%.3f_，精度乘数_%.3f_。在伏击时的伤害区间改写为当前的区间的_%.1f_%%~_100_%%。",
+					((Cypros) this).minBaseDmg(1), ((Cypros) this).maxBaseDmg(1),
+					minUpgrade(1), ((Cypros) this).maxUpgrade(1, 1),
+					RCH, DLY, ACC, ((Cypros) this).surpriseMultiplier * 100);
+			info += "\n\n";
+			((Cypros) this).setMode(Cypros.Mode.MAGNUM, false);
+			info += Messages.format("_马格南婚礼_:基础面板属性_%.1f_~_%.1f_，成长_%.1f_~_%.1f_，攻击距离_%d_，攻击延迟/后摇_%.3f_，精度乘数_%.3f_。在伏击时的伤害区间改写为当前的区间的_%.1f_%%~_100_%%。",
+					((Cypros) this).minBaseDmg(2), ((Cypros) this).maxBaseDmg(2),
+					minUpgrade(1), ((Cypros) this).maxUpgrade(2, 1),
+					RCH, DLY, ACC, ((Cypros) this).surpriseMultiplier * 100);
+		} else {
+			info += Messages.format("该武器阶数_%d_，基础面板属性_%.1f_~_%.1f_，成长_%.1f_~_%.1f_，攻击距离_%d_，攻击延迟/后摇_%.3f_，精度乘数_%.3f_。",
+					tier,
+					minBaseDmg(), maxBaseDmg(),
+					minUpgrade(1), maxUpgrade(1),
+					RCH, DLY, ACC);
+			if (DEF > 0)
+				info += Messages.format("基础防御_0_~_%d_。", DEF);
+			if (DEFUPGRADE > 0)
+				info += Messages.format("防御成长_0_~_%d_。", DEFUPGRADE);
+			if (this instanceof Launcher)
+				info += "\n该类武器对_.50_有伤害加成。";
+			else if (this instanceof SurpriseAttack)
+				info += Messages.format("\n该类武器在伏击时的伤害区间改写为当前的区间的_%.1f_%%~_100_%%。", ((SurpriseAttack) this).damageMin * 100);
+		}
+		//追加枪种标签，无标签（NONE）的武器不显示该行
+		if (tag != KindOfWeapon.Tag.NONE)
+			info += Messages.get(CatalogTab.class, "weapon_tag", tag.label());
+		//可插入丹德莱抽卡器的武器额外标注
+		if (WeaponToCard.isCardCompatible(this))
+			info += Messages.get(CatalogTab.class, "card_compatible");
+		return info;
 	}
 	
 	@Override

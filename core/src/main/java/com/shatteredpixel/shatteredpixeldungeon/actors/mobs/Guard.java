@@ -24,6 +24,9 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.GuardShieldRetaliation;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.AutoIdentify;
@@ -69,6 +72,26 @@ public class Guard extends Mob {
 	}
 	private int hitsToDisarm = 0;
 
+	//护盾量：首次被攻击时剩余生命的 20%
+	public static final float SHIELD_HP_FACTOR = 0.2f;
+	//是否已经触发过护盾（只触发一次）
+	protected boolean shieldTriggered = false;
+
+	@Override
+	public int defenseProc( Char enemy, int damage ) {
+		//首次被攻击命中：获得相当于当前剩余生命 20% 的护盾，
+		//并记录 10 回合后对当初攻击它的目标的必中反击（伤害等于护盾值）
+		if (!shieldTriggered && damage > 0 && enemy != null && isAlive()) {
+			shieldTriggered = true;
+			int shield = Math.round( HP * SHIELD_HP_FACTOR );
+			//复用项目已有的护盾/屏障机制
+			Buff.affect( this, Barrier.class ).setShield( shield );
+			Buff.affect( this, GuardShieldRetaliation.class ).setGuardShield( shield, enemy );
+		}
+
+		return super.defenseProc( enemy, damage );
+	}
+
 	@Override
 	public int attackProc( Char enemy, int damage ) {
 		damage = super.attackProc( enemy, damage );
@@ -113,16 +136,19 @@ public class Guard extends Mob {
 	}
 
 	private static String DISARMHITS = "hitsToDisarm";
+	private static String SHIELD_TRIGGERED = "shieldTriggered";
 
 	@Override
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
 		bundle.put(DISARMHITS, hitsToDisarm);
+		bundle.put(SHIELD_TRIGGERED, shieldTriggered);
 	}
 
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
 		hitsToDisarm = bundle.getInt(DISARMHITS);
+		shieldTriggered = bundle.getBoolean(SHIELD_TRIGGERED);
 	}
 }

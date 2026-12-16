@@ -63,7 +63,7 @@ public class Striker extends Mob {
 	
 	@Override
 	public float attackDelay() {
-		return super.attackDelay()*0.5f;
+		return 0.333f;
 	}
 	
 	@Override
@@ -73,13 +73,36 @@ public class Striker extends Mob {
 	
 	protected float focusCooldown = 0;
 	
+	//进入战斗（被惊动）后的前 8 个游戏回合内，攻击无视目标 10 点护甲
+	public static final int ARMOR_PIERCE_TURNS = 8;
+	public static final int ARMOR_PIERCE_AMOUNT = 10;
+	protected int armorPierceTurns = 0;
+	//上一回合是否已处于战斗状态，用于侦测“刚进入战斗”
+	private boolean wasHunting = false;
+	
 	@Override
 	protected boolean act() {
+		//刚进入战斗状态：开启破甲窗口（本回合的攻击即可生效）
+		if (!wasHunting && state == HUNTING) {
+			armorPierceTurns = ARMOR_PIERCE_TURNS;
+		}
+		wasHunting = state == HUNTING;
+		
 		boolean result = super.act();
+		
+		//按游戏回合递减破甲剩余回合数
+		if (armorPierceTurns > 0) armorPierceTurns--;
+		
 		if (buff(Focus.class) == null && state == HUNTING && focusCooldown <= 0) {
 			Buff.affect( this, Focus.class );
 		}
 		return result;
+	}
+	
+	//破甲只作用于护甲减免，不影响闪避与格挡判定
+	@Override
+	public int armorPierce() {
+		return armorPierceTurns > 0 ? ARMOR_PIERCE_AMOUNT : 0;
 	}
 	
 	@Override
@@ -116,14 +139,6 @@ public class Striker extends Mob {
 	}
 	
 	@Override
-	public int defenseSkill( Char enemy ) {
-		if (buff(Focus.class) != null && paralysed == 0 && state != SLEEPING){
-			return INFINITE_EVASION;
-		}
-		return super.defenseSkill( enemy );
-	}
-	
-	@Override
 	public String defenseVerb() {
 		Focus f = buff(Focus.class);
 		if (f == null) {
@@ -139,17 +154,23 @@ public class Striker extends Mob {
 	}
 	
 	private static String FOCUS_COOLDOWN = "focus_cooldown";
+	private static String ARMOR_PIERCE_LEFT = "armor_pierce_left";
+	private static String WAS_HUNTING = "was_hunting";
 	
 	@Override
 	public void storeInBundle( Bundle bundle ) {
 		super.storeInBundle( bundle );
 		bundle.put( FOCUS_COOLDOWN, focusCooldown );
+		bundle.put( ARMOR_PIERCE_LEFT, armorPierceTurns );
+		bundle.put( WAS_HUNTING, wasHunting );
 	}
 	
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle( bundle );
 		focusCooldown = bundle.getInt( FOCUS_COOLDOWN );
+		armorPierceTurns = bundle.getInt( ARMOR_PIERCE_LEFT );
+		wasHunting = bundle.getBoolean( WAS_HUNTING );
 	}
 	
 	public static class Focus extends Buff {

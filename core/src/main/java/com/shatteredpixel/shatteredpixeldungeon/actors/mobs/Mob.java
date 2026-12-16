@@ -26,6 +26,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
+import com.shatteredpixel.shatteredpixeldungeon.journal.CatalogProperty;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Adrenaline;
@@ -97,7 +98,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedList;
 
-public abstract class Mob extends Char implements MobDamage {
+public abstract class Mob extends Char implements MobDamage, CatalogProperty {
 
 	{
 		actPriority = MOB_PRIO;

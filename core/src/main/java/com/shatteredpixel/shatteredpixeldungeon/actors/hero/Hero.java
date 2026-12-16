@@ -28,6 +28,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
 import com.shatteredpixel.shatteredpixeldungeon.GirlsFrontlinePixelDungeon;
+import com.shatteredpixel.shatteredpixeldungeon.QuickSlot;
 import com.shatteredpixel.shatteredpixeldungeon.Rankings;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
@@ -2778,6 +2779,25 @@ public class Hero extends Char {
 		}
 
 		updateHT(false);
+
+		//复活时若携带矿镐，自动保留并放入快捷栏，避免复活后镐子判定为“丢失”而无法挖矿
+		//注意：此时 LostInventory 已生效，belongings.getItem() 会过滤掉未保留的物品，需直接遍历原始背包
+		for (Item item : belongings){
+			if (item instanceof Pickaxe){
+				Pickaxe pickaxe = (Pickaxe) item;
+				pickaxe.keptThoughLostInvent = true;
+				if (!Dungeon.quickslot.contains(pickaxe)){
+					for (int i = 0; i < QuickSlot.SIZE; i++){
+						if (Dungeon.quickslot.getItem(i) == null){
+							Dungeon.quickslot.setSlot(i, pickaxe);
+							break;
+						}
+					}
+				}
+				Item.updateQuickslot();
+				break;
+			}
+		}
 	}
 
 	@Override
