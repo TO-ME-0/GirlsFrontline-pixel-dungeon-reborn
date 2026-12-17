@@ -390,6 +390,11 @@ public class ItemSpriteSheet {
 	public static final int ARMOR_X3   		= ARMOR_EXO+6;
 	public static final int ARMOR_X4   		= ARMOR_EXO+7;
 	public static final int ARMOR_X5   		= ARMOR+18;
+	//B系列防弹插板：暂时复用旧 T1-T4 贴图（ARMOR 行 0-3 格，现处于闲置状态）
+	public static final int ARMOR_B1        = ARMOR+0;
+	public static final int ARMOR_B2        = ARMOR+1;
+	public static final int ARMOR_B3        = ARMOR+2;
+	public static final int ARMOR_B4        = ARMOR+3;
 	static{
 		assignItemRect(ARMOR_CLOTH,     16, 16);
 		assignItemRect(ARMOR_LEATHER,   16, 16);
@@ -406,6 +411,11 @@ public class ItemSpriteSheet {
 		assignItemRect(ARMOR_X2,        16, 16);
 		assignItemRect(ARMOR_X3,        16, 16);
 		assignItemRect(ARMOR_X4,        16, 16);
+		//B系列沿用旧 T1-T4 贴图的原始裁切尺寸
+		assignItemRect(ARMOR_B1,        15, 12);
+		assignItemRect(ARMOR_B2,        14, 13);
+		assignItemRect(ARMOR_B3,        14, 12);
+		assignItemRect(ARMOR_B4,        14, 11);
 	}
 
 	     //16 free slots

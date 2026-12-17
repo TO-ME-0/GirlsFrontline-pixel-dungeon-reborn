@@ -23,6 +23,8 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ProwlerAura;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ProwlerSprite;
 import com.watabou.utils.Random;
@@ -63,7 +65,25 @@ public class Prowler extends Mob {
 		return Random.NormalIntRange(0, 2);
 	}
 	
-	//攻击方（attacker）周围 1 格内若有同阵营的存活巡游者，则本次攻击伤害追加 1~2 点。
+	//每回合为周围 1 格内、与自身同阵营且同立场的存活友军刷新光环 Buff（用于在观察窗口中显示图标）
+	@Override
+	protected boolean act() {
+		refreshAura();
+		return super.act();
+	}
+	
+	private void refreshAura() {
+		for (Mob other : Dungeon.level.mobs) {
+			if (other == this || !other.isAlive()) continue;
+			//阵营与立场都必须一致：被海壬协议策反的单位 alignment 会变成 ALLY，不应继续吃敌方光环
+			if (other.faction != faction || other.alignment != alignment) continue;
+			if (Dungeon.level.distance( other.pos, pos ) <= AURA_RANGE) {
+				Buff.prolong( other, ProwlerAura.class, 2f );
+			}
+		}
+	}
+	
+	//攻击方（attacker）周围 1 格内若有同阵营、同立场的存活巡游者，则本次攻击伤害追加 1~2 点。
 	//只对怪物友军生效：英雄不是 Mob，中立阵营（Faction.NONE）也不受影响，因此不会给敌人加成。
 	public static int friendlyAuraDamageBonus( Char attacker ) {
 		if (!(attacker instanceof Mob)) return 0;
@@ -73,7 +93,8 @@ public class Prowler extends Mob {
 		
 		for (Mob other : Dungeon.level.mobs) {
 			if (other == mob || !(other instanceof Prowler)) continue;
-			if (other.faction != mob.faction || !other.isAlive()) continue;
+			//阵营与立场都必须一致，策反后的单位不再与敌方巡游者共享光环
+			if (other.faction != mob.faction || other.alignment != mob.alignment || !other.isAlive()) continue;
 			if (Dungeon.level.distance( other.pos, mob.pos ) <= AURA_RANGE) {
 				return Random.NormalIntRange( AURA_BONUS_MIN, AURA_BONUS_MAX );
 			}

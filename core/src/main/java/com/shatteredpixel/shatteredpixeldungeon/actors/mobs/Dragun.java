@@ -43,7 +43,7 @@ public class Dragun extends Mob {
         spriteClass = DragunSprite.class;
         faction = Faction.SANGVIS_FERRI;
 
-        HP = HT = 20;
+        HP = HT = 25;
         EXP = 16;
         defenseSkill = 75;
         baseSpeed = 2f;
@@ -55,7 +55,7 @@ public class Dragun extends Mob {
 
     @Override
     public int damageRoll() {
-        return Random.NormalIntRange( 30, 35 );
+        return Random.NormalIntRange( 20, 25 );
     }
 
     @Override
@@ -64,13 +64,8 @@ public class Dragun extends Mob {
     }
 
     @Override
-    public float attackDelay() {
-        return 0.5f;
-    }
-
-    @Override
     public int drRoll() {
-        return Random.NormalIntRange(0, 5);
+        return 0;
     }
 
     @Override

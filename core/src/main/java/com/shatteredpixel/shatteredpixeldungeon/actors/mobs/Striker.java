@@ -79,12 +79,15 @@ public class Striker extends Mob {
 	protected int armorPierceTurns = 0;
 	//上一回合是否已处于战斗状态，用于侦测“刚进入战斗”
 	private boolean wasHunting = false;
+	//破甲窗口整场只开一次：脱战再进战不会重新获得破甲
+	private boolean pierceTriggered = false;
 	
 	@Override
 	protected boolean act() {
-		//刚进入战斗状态：开启破甲窗口（本回合的攻击即可生效）
-		if (!wasHunting && state == HUNTING) {
+		//首次进入战斗状态时开启破甲窗口（本回合的攻击即可生效），之后不再触发
+		if (!pierceTriggered && !wasHunting && state == HUNTING) {
 			armorPierceTurns = ARMOR_PIERCE_TURNS;
+			pierceTriggered = true;
 		}
 		wasHunting = state == HUNTING;
 		
@@ -156,6 +159,7 @@ public class Striker extends Mob {
 	private static String FOCUS_COOLDOWN = "focus_cooldown";
 	private static String ARMOR_PIERCE_LEFT = "armor_pierce_left";
 	private static String WAS_HUNTING = "was_hunting";
+	private static String PIERCE_TRIGGERED = "pierce_triggered";
 	
 	@Override
 	public void storeInBundle( Bundle bundle ) {
@@ -163,14 +167,16 @@ public class Striker extends Mob {
 		bundle.put( FOCUS_COOLDOWN, focusCooldown );
 		bundle.put( ARMOR_PIERCE_LEFT, armorPierceTurns );
 		bundle.put( WAS_HUNTING, wasHunting );
+		bundle.put( PIERCE_TRIGGERED, pierceTriggered );
 	}
 	
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle( bundle );
-		focusCooldown = bundle.getInt( FOCUS_COOLDOWN );
+		focusCooldown = bundle.getFloat( FOCUS_COOLDOWN );
 		armorPierceTurns = bundle.getInt( ARMOR_PIERCE_LEFT );
 		wasHunting = bundle.getBoolean( WAS_HUNTING );
+		pierceTriggered = bundle.getBoolean( PIERCE_TRIGGERED );
 	}
 	
 	public static class Focus extends Buff {

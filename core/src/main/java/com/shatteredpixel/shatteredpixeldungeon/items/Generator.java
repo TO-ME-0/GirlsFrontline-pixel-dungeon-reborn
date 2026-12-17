@@ -26,6 +26,9 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeons;
 import com.shatteredpixel.shatteredpixeldungeon.GirlsFrontlinePixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.B2Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.B3Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.B4Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.HuntressArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.LeatherArmor;
@@ -918,12 +921,31 @@ public class Generator {
 			int tierIdx = Random.chances(floorSetTierProbs[floorSet]);
 			Class<?> armorCls = Category.ARMOR.classes[tierIdx];
 
-			//X系列外骨骼：解锁后可按仓库设置替换 T2-T4 护甲。
+			//X系列外骨骼与B系列防弹插板：解锁后共用 100% 替换预算，各自按仓库设置的 25% 档位分配。
 			//随机数取自全局种子流，保证同一 seed 下替换结果可复现。
-			if (tierIdx >= 1 && tierIdx <= 3 && SPDSettings.exoArmorUnlocked()){
-				int exoMode = SPDSettings.exoSpawnMode();
-				if (exoMode == 2 || (exoMode == 1 && Random.Int(2) == 0)){
-					armorCls = EXO_ARMOR_BY_TIER[tierIdx - 1];
+			if (tierIdx >= 1 && tierIdx <= 3){
+				int exoSteps = SPDSettings.exoArmorUnlocked() ? SPDSettings.exoSpawnSteps() : 0;
+				int bulletproofSteps = SPDSettings.bulletproofUnlocked() ? SPDSettings.bulletproofSpawnSteps() : 0;
+				if (exoSteps + bulletproofSteps > 0){
+					if (bulletproofSteps == 0){
+						//仅X启用时沿用旧版随机消耗，保证已有种子的替换结果不变
+						if (exoSteps >= 4 || (exoSteps == 2 ? Random.Int(2) == 0 : Random.Int(4) < exoSteps)){
+							armorCls = EXO_ARMOR_BY_TIER[tierIdx - 1];
+						}
+					} else if (exoSteps == 0){
+						if (bulletproofSteps >= 4
+								|| (bulletproofSteps == 2 ? Random.Int(2) == 0 : Random.Int(4) < bulletproofSteps)){
+							armorCls = BULLETPROOF_ARMOR_BY_TIER[tierIdx - 1];
+						}
+					} else {
+						//两者都启用：一次判定同时决定替换与否以及由谁替换
+						int roll = Random.Int(4);
+						if (roll < exoSteps){
+							armorCls = EXO_ARMOR_BY_TIER[tierIdx - 1];
+						} else if (roll < exoSteps + bulletproofSteps){
+							armorCls = BULLETPROOF_ARMOR_BY_TIER[tierIdx - 1];
+						}
+					}
 				}
 			}
 
@@ -1101,6 +1123,11 @@ public class Generator {
 	//T2-T4 对应的 X 系列外骨骼（供 randomArmor 替换使用）
 	private static final Class<?>[] EXO_ARMOR_BY_TIER = new Class<?>[]{
 			X2Armor.class, X3Armor.class, X4Armor.class
+	};
+
+	//T2-T4 对应的 B 系列防弹插板（与 X 系列共用 100% 替换预算）
+	private static final Class<?>[] BULLETPROOF_ARMOR_BY_TIER = new Class<?>[]{
+			B2Armor.class, B3Armor.class, B4Armor.class
 	};
 
 	private static final float[][] floorSetTierProbs = new float[][] {

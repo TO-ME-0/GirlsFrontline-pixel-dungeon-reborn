@@ -26,6 +26,8 @@ import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SMG.P90;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.B1Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.B2Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.X1Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.X2Armor;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -80,8 +82,10 @@ public class WndWarehouse extends Window {
 
 		//界面编辑中的生成设置（构造时取 SPDSettings 当前值作为默认）
 		protected boolean p90Spawn;
-		protected int exoSpawnMode;
+		protected int exoSpawnSteps;
+		protected int bulletproofSpawnSteps;
 		protected boolean exoT1Spawn;
+		protected boolean bulletproofT1Spawn;
 
 		private RenderedTextBlock title;      //窗口标题
 		private RenderedTextBlock infoTitle;  //提示区标题
@@ -101,8 +105,10 @@ public class WndWarehouse extends Window {
 
 			//构造时从设置读取默认值；后续界面改动只写内部字段，不回写设置
 			p90Spawn = SPDSettings.p90Spawn();
-			exoSpawnMode = SPDSettings.exoSpawnMode();
+			exoSpawnSteps = SPDSettings.exoSpawnSteps();
+			bulletproofSpawnSteps = SPDSettings.bulletproofSpawnSteps();
 			exoT1Spawn = SPDSettings.exoT1Spawn();
+			bulletproofT1Spawn = SPDSettings.bulletproofT1Spawn();
 
 			//标题（尺寸不同的容器里由 layout 居中）
 			title = PixelScene.renderTextBlock(Messages.get(WndWarehouse.class, "title"), 9);
@@ -124,19 +130,34 @@ public class WndWarehouse extends Window {
 					() -> p90Spawn,
 					() -> p90Spawn = !p90Spawn, sink));
 
-			//护甲生成：X系列外骨骼（需先在机密商店购买外骨骼骨解锁）
+			//护甲生成：X系列外骨骼与B系列防弹插板（均需先在机密商店购买解锁）
 			grid.addHeader(Messages.get(WndWarehouse.class, "armor_section"));
-			//三态：不替换 / 50% / 100%（点击图标弹出拖动条调整替换 T2-T4 的概率）
-			grid.addItem(new SpawnCycleItem(new X2Armor(),
+			//X/B 共用 100% 替换预算：点击任一图标打开左右概率条（每格25%）
+			grid.addItem(new SpawnMeterItem(new X2Armor(),
 					SPDSettings::exoArmorUnlocked,
-					() -> exoSpawnMode,
-					v -> exoSpawnMode = v, sink));
-			//是否用 X1 外骨骼替换角色初始护甲（T1）
+					() -> exoSpawnSteps,
+					() -> openArmorSpawnWindow(sink), sink));
+			grid.addItem(new SpawnMeterItem(new B2Armor(),
+					SPDSettings::bulletproofUnlocked,
+					() -> bulletproofSpawnSteps,
+					() -> openArmorSpawnWindow(sink), sink));
+			//是否用 X1 / B1 替换角色初始护甲（T1，两者互斥）
 			grid.addItem(new SpawnToggleItem(new X1Armor(),
 					Messages.get(WndWarehouse.class, "exo_t1_name"),
 					SPDSettings::exoArmorUnlocked,
 					() -> exoT1Spawn,
-					() -> exoT1Spawn = !exoT1Spawn, sink));
+					() -> {
+						exoT1Spawn = !exoT1Spawn;
+						if (exoT1Spawn) bulletproofT1Spawn = false;
+					}, sink));
+			grid.addItem(new SpawnToggleItem(new B1Armor(),
+					Messages.get(WndWarehouse.class, "bulletproof_t1_name"),
+					SPDSettings::bulletproofUnlocked,
+					() -> bulletproofT1Spawn,
+					() -> {
+						bulletproofT1Spawn = !bulletproofT1Spawn;
+						if (bulletproofT1Spawn) exoT1Spawn = false;
+					}, sink));
 
 			//提示框：独立操作提示区（与全局日志分离）
 			infoBg = Chrome.get(Chrome.Type.TOAST);
@@ -221,11 +242,24 @@ public class WndWarehouse extends Window {
 			}
 		}
 
+		//打开 X/B 共用的替换概率条窗口；两边的档位变化在窗口内互相约束
+		private void openArmorSpawnWindow(InfoSink sink) {
+			Game.scene().addToFront(new ArmorSpawnWindow(
+					exoSpawnSteps, bulletproofSpawnSteps,
+					SPDSettings.exoArmorUnlocked(), SPDSettings.bulletproofUnlocked(),
+					(x, b) -> {
+						exoSpawnSteps = x;
+						bulletproofSpawnSteps = b;
+					}, sink));
+		}
+
 		//把界面上的内部数值统一回写到设置，并通知复用方刷新
 		protected void confirm() {
 			SPDSettings.p90Spawn(p90Spawn);
-			SPDSettings.exoSpawnMode(exoSpawnMode);
+			SPDSettings.exoSpawnSteps(exoSpawnSteps);
+			SPDSettings.bulletproofSpawnSteps(bulletproofSpawnSteps);
 			SPDSettings.exoT1Spawn(exoT1Spawn);
+			SPDSettings.bulletproofT1Spawn(bulletproofT1Spawn);
 			//立即刷新生成池权重，使下一局（或后续查种）生效
 			Generator.refreshUnlockables();
 			setInfo(Messages.get(WndWarehouse.class, "saved"), false);
@@ -239,7 +273,7 @@ public class WndWarehouse extends Window {
 
 	private interface BoolQuery { boolean test(); }    // 替代 API 24 的 BooleanSupplier
 	private interface IntQuery { int test(); }         // 无参整数回调（兼容 minSdk 19）
-	private interface IntSetter { void set(int v); }   // 单参整数回调（滑块写回用，兼容 minSdk 19）
+	private interface SpawnSink { void set(int x, int b); } // 左右概率条写回（X,B）
 	private interface InfoSink { void show(String msg, boolean warn); } // 右框提示接收器
 
 	//单个生成开关格：未解锁时暗红底+半透明图标；已解锁后点击切换，启用时绿色高亮
@@ -299,22 +333,22 @@ public class WndWarehouse extends Window {
 		}
 	}
 
-	//三态生成项：不替换 / 50% / 100%（用于 X 系列外骨骼替换 T2-T4 护甲）
-	//点击图标弹出拖动条调整档位；格子颜色仍实时反映当前档位（暗红=未解锁，橙=50%，绿=100%）
-	private static class SpawnCycleItem extends ScrollingGridPane.GridItem {
+	//替换概率项：用于 X 系列外骨骼 / B 系列防弹插板（0-4 档，每档 25%）
+	//点击图标弹出左右两条概率条；格子颜色实时反映各自档位（暗红=未解锁，橙=有替换，绿=100%）
+	private static class SpawnMeterItem extends ScrollingGridPane.GridItem {
 
 		private final Item item;
 		private final BoolQuery unlocked;
-		private final IntQuery mode;
-		private final IntSetter setMode;
+		private final IntQuery steps;
+		private final Runnable open;
 		private final InfoSink sink;
 
-		SpawnCycleItem(Item item, BoolQuery unlocked, IntQuery mode, IntSetter setMode, InfoSink sink) {
+		SpawnMeterItem(Item item, BoolQuery unlocked, IntQuery steps, Runnable open, InfoSink sink) {
 			super(new ItemSprite(item));
 			this.item = item;
 			this.unlocked = unlocked;
-			this.mode = mode;
-			this.setMode = setMode;
+			this.steps = steps;
+			this.open = open;
 			this.sink = sink;
 		}
 
@@ -325,12 +359,12 @@ public class WndWarehouse extends Window {
 				//未解锁：暗红底色 + 图标半透明
 				hardLightBG(0.4f, 0.2f, 0.2f);
 				icon.alpha(0.4f);
-			} else if (mode.test() == 2) {
+			} else if (steps.test() >= 4) {
 				//100%：绿色高亮
 				hardLightBG(0.25f, 0.7f, 0.3f);
 				icon.alpha(1f);
-			} else if (mode.test() == 1) {
-				//50%：橙色高亮
+			} else if (steps.test() > 0) {
+				//部分替换：橙色高亮
 				hardLightBG(0.8f, 0.6f, 0.2f);
 				icon.alpha(1f);
 			} else {
@@ -346,42 +380,87 @@ public class WndWarehouse extends Window {
 				sink.show(Messages.get(WndWarehouse.class, "locked_hint", item.name()), true);
 				return;
 			}
-			//点击弹出拖动条，松手选定档位后只写回 Pane 内部字段
-			Game.scene().addToFront(new ExoSpawnSlider(mode.test(), setMode, sink));
+			//打开左右概率条窗口，松手选定档位后只写回 Pane 内部字段
+			open.run();
 		}
 	}
 
-	//X 系列外骨骼替换概率的拖动条弹窗：三档 0% / 50% / 100%，松手即更新内部档位
-	private static class ExoSpawnSlider extends Window {
+	//X/B 替换概率条弹窗：左侧 X 外骨骼、右侧 B 防弹插板，各 0-4 档（每档 25%）
+	//两者共用 100% 替换预算：一侧提高时另一侧自动压低，总和不超过 4 档
+	private static class ArmorSpawnWindow extends Window {
 
-		private static final int W = 120;
-		private static final int H = 52;
+		private static final int W = 168;
+		private static final int H = 82;
+		private static final int STEPS = 4;
 
-		ExoSpawnSlider(int curMode, IntSetter setMode, InfoSink sink) {
+		ArmorSpawnWindow(int curX, int curB, boolean xUnlocked, boolean bUnlocked,
+						 SpawnSink onChanged, InfoSink info) {
 			super();
 			//端适配：窄屏时收缩到可用宽度
 			int width = Math.min(W, PixelScene.uiCamera.width - chrome.marginHor() - 8);
 			resize(width, H);
 
-			RenderedTextBlock title = PixelScene.renderTextBlock(Messages.get(WndWarehouse.class, "exo_slider_title"), 9);
+			RenderedTextBlock title = PixelScene.renderTextBlock(Messages.get(WndWarehouse.class, "armor_spawn_title"), 9);
 			title.hardlight(TITLE_COLOR);
 			title.setPos((width - title.width()) / 2f, 2);
 			add(title);
 
-			OptionSlider slider = new OptionSlider(
-					Messages.get(WndWarehouse.class, "exo_slider_label"),
-					"0%", "100%", 0, 2) {
+			RenderedTextBlock summary = PixelScene.renderTextBlock(summaryText(curX, curB), 6);
+			summary.setPos(4, title.bottom() + 2);
+			summary.maxWidth(width - 8);
+			add(summary);
+
+			int sliderW = (width - 12) / 2;
+			int sliderY = (int) summary.bottom() + 3;
+			OptionSlider[] sliders = new OptionSlider[2];
+
+			sliders[0] = new OptionSlider(
+					Messages.get(WndWarehouse.class, xUnlocked ? "armor_spawn_x" : "armor_spawn_x_locked"),
+					"0%", "100%", 0, STEPS) {
 				@Override
 				protected void onChange() {
-					int v = getSelectedValue();
-					setMode.set(v);
-					String key = v == 2 ? "exo_mode_full" : v == 1 ? "exo_mode_half" : "exo_mode_off";
-					sink.show(Messages.get(WndWarehouse.class, key), false);
+					int x = getSelectedValue();
+					int b = Math.min(sliders[1].getSelectedValue(), STEPS - x);
+					sliders[1].setSelectedValue(b);
+					onChanged.set(x, b);
+					summary.text(summaryText(x, b));
 				}
 			};
-			slider.setSelectedValue(curMode);
-			slider.setRect(4, title.bottom() + 6, width - 8, 24);
-			add(slider);
+			sliders[1] = new OptionSlider(
+					Messages.get(WndWarehouse.class, bUnlocked ? "armor_spawn_b" : "armor_spawn_b_locked"),
+					"0%", "100%", 0, STEPS) {
+				@Override
+				protected void onChange() {
+					int b = getSelectedValue();
+					int x = Math.min(sliders[0].getSelectedValue(), STEPS - b);
+					sliders[0].setSelectedValue(x);
+					onChanged.set(x, b);
+					summary.text(summaryText(x, b));
+				}
+			};
+
+			sliders[0].setSelectedValue(curX);
+			sliders[1].setSelectedValue(curB);
+			sliders[0].setRect(4, sliderY, sliderW, 32);
+			sliders[1].setRect(8 + sliderW, sliderY, sliderW, 32);
+			if (!xUnlocked) sliders[0].active = false;
+			if (!bUnlocked) sliders[1].active = false;
+			add(sliders[0]);
+			add(sliders[1]);
+
+			RenderedTextBlock hint = PixelScene.renderTextBlock(
+					Messages.get(WndWarehouse.class, "armor_spawn_hint"), 6);
+			hint.hardlight(0xFFC846);
+			hint.setPos(4, sliders[0].bottom() + 2);
+			hint.maxWidth(width - 8);
+			add(hint);
+
+			info.show(summaryText(curX, curB), false);
+		}
+
+		private static String summaryText(int x, int b) {
+			return Messages.format(Messages.get(WndWarehouse.class, "armor_spawn_summary"),
+					x * 25, b * 25, (STEPS - x - b) * 25);
 		}
 	}
 }

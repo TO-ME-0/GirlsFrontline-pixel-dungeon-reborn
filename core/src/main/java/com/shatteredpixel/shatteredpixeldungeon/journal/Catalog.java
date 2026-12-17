@@ -45,6 +45,10 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Torch;
 import com.shatteredpixel.shatteredpixeldungeon.items.Waterskin;
 import com.shatteredpixel.shatteredpixeldungeon.items.XMasGift;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.B1Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.B2Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.B3Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.B4Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.MedicalKit;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.RedBook;
@@ -195,6 +199,8 @@ public enum Catalog {
 		WEAPONS.addItems(MELEE_WEAPONS_T6);
 
 		ARMOR.addItems(Generator.Category.ARMOR.classes);
+		//B系列防弹插板不在常规生成池中（由仓库替换/嬗变产出），单独注册进图鉴
+		ARMOR.addItems(B1Armor.class, B2Armor.class, B3Armor.class, B4Armor.class);
 
 		MISSILE_WEAPONS.addItems(Generator.Category.MIS_T1.classes);
 		MISSILE_WEAPONS.addItems(Generator.Category.MIS_T2.classes);

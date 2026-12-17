@@ -32,6 +32,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.ExoskeletonBone;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.SuperAiDLC;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.B1Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SMG.P90;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -87,6 +88,9 @@ public class WndBlackMarket extends Window {
 
 	//武器类第二格：X系列外骨骼骨（永久解锁护甲生成池；解锁后可在储存仓库调整替换概率）
 	private static final int EXO_UNLOCK_PRICE = 5;
+
+	//武器类第三格：B系列防弹插板（永久解锁B系列生成池；与X共用替换预算）
+	private static final int BULLETPROOF_UNLOCK_PRICE = 5;
 
 	//活动类第一格：圣诞入场券商品（购买后放入背包，交给营地FNC永久解锁圣诞节彩蛋功能）
 	private static final int XMAS_TICKET_PRICE = 10;
@@ -227,7 +231,7 @@ public class WndBlackMarket extends Window {
 	}
 
 	//构建某一分类页的卡片：
-	//  第1页（武器类）：P90 永久解锁商品
+	//  第1页（武器类）：P90 永久解锁商品、X系列外骨骼骨、B系列防弹插板
 	//  第2页（活动类）：圣诞入场券
 	//  第3页（扩展内容）：超级小爱 DLC 解锁券、排行榜扩容、存档槽位扩容
 	//  其余格子暂为占位卡片
@@ -260,6 +264,13 @@ public class WndBlackMarket extends Window {
 						"exo_desc", "exo_done", "buy_exo_msg");
 				cards[i] = exo;
 				cardH[i] = Math.max(CARD_H_MIN, exo.measureHeight(cardW));
+			} else if (page == 0 && i == 2) {
+				//武器类第三格：B系列防弹插板，购买后永久解锁B系列护甲生成池
+				UnlockCard bulletproof = new UnlockCard(new B1Armor(), BULLETPROOF_UNLOCK_PRICE,
+						SPDSettings::bulletproofUnlocked, this::buyBulletproofInsert, this::onUnlockPurchased,
+						"bulletproof_desc", "bulletproof_done", "buy_bulletproof_msg");
+				cards[i] = bulletproof;
+				cardH[i] = Math.max(CARD_H_MIN, bulletproof.measureHeight(cardW));
 			} else if (page == 1 && i == 0) {
 				//活动类第一格：圣诞入场券卡，购买后放入背包，交给营地FNC永久解锁圣诞节彩蛋
 				UnlockCard ticket = new UnlockCard(new ChristmasTicket(), XMAS_TICKET_PRICE,
@@ -357,6 +368,23 @@ public class WndBlackMarket extends Window {
 		SPDSettings.batteryAdd(-EXO_UNLOCK_PRICE);
 		SPDSettings.exoArmorUnlocked(true);
 		GLog.i(Messages.get(this, "buy_exo_done"));
+		return true;
+	}
+
+	/**
+	 * 尝试购买 B 系列防弹插板的永久解锁（由 {@link UnlockCard} 在二次确认后调用）。
+	 * 电池不足时返回 false 且不做任何改动；成功则扣除电池、写入永久解锁。
+	 * 解锁后可在0层储存仓库与 X 系列共用 100% 替换预算分配比例。
+	 */
+	private boolean buyBulletproofInsert() {
+		if (SPDSettings.bulletproofUnlocked()) return true;
+		if (SPDSettings.batteryLeft() < BULLETPROOF_UNLOCK_PRICE) {
+			GLog.w(Messages.format(Messages.get(this, "buy_poor"), BULLETPROOF_UNLOCK_PRICE));
+			return false;
+		}
+		SPDSettings.batteryAdd(-BULLETPROOF_UNLOCK_PRICE);
+		SPDSettings.bulletproofUnlocked(true);
+		GLog.i(Messages.get(this, "buy_bulletproof_done"));
 		return true;
 	}
 

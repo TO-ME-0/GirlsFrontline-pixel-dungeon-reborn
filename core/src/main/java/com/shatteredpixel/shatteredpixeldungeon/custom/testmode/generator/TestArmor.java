@@ -5,6 +5,10 @@ import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.B1Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.B2Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.B3Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.B4Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.LeatherArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.MailArmor;
@@ -88,6 +92,15 @@ public class TestArmor extends TestGenerator {
                 return new X3Armor();
             case 8:
                 return new X4Armor();
+            //B系列防弹插板
+            case 9:
+                return new B1Armor();
+            case 10:
+                return new B2Armor();
+            case 11:
+                return new B3Armor();
+            case 12:
+                return new B4Armor();
             case 0:
             default:
                 return new ClothArmor();
@@ -331,7 +344,12 @@ public class TestArmor extends TestGenerator {
                     X1Armor.class,
                     X2Armor.class,
                     X3Armor.class,
-                    X4Armor.class
+                    X4Armor.class,
+                    //B系列防弹插板
+                    B1Armor.class,
+                    B2Armor.class,
+                    B3Armor.class,
+                    B4Armor.class
             };
         }
 

@@ -419,13 +419,16 @@ public class ShootGun extends MeleeWeapon {
             }
             LockedFloor lock = target.buff(LockedFloor.class);
             if((lock == null || lock.regenOn()) && !hasCharge) {
-                cooldownLeft--;
-                if (cooldownLeft <= 0)
+                if (cooldownLeft > 0) {
+                    cooldownLeft--;
+                }
+                if (cooldownLeft <= 0) {
                     cooldown = false;
 
-                if (0 <= cooldownLeft && !needReload){
-                    hasCharge = true;
-                    updateQuickslot();
+                    if (!needReload){
+                        hasCharge = true;
+                        updateQuickslot();
+                    }
                 }
             }
             cooldownLeft = Math.max(0, cooldownLeft);

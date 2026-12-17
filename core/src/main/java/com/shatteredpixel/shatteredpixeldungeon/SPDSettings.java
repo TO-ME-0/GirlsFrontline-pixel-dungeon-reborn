@@ -99,16 +99,24 @@ public class SPDSettings extends GameSettings {
 		return getBoolean( KEY_EXO_UNLOCKED, false );
 	}
 
-	//储存仓库：X 型外骨骼替换 T2-T4 护甲的频率（0=不替换，1=50%，2=100%；仅解锁后生效）
+	//储存仓库：X 型外骨骼替换 T2-T4 护甲的比例（0-4 档，每档 25%；仅解锁后生效）
+	//与 B 系列共用 100% 替换预算，两者档位之和不超过 4，剩余档位为不替换
 
-	public static final String KEY_EXO_SPAWN_MODE = "warehouse_exo_spawn_mode";
+	public static final String KEY_EXO_SPAWN_STEPS = "warehouse_exo_spawn_steps";
+	private static final String KEY_EXO_SPAWN_MODE_OLD = "warehouse_exo_spawn_mode";
 
-	public static void exoSpawnMode( int value ) {
-		put( KEY_EXO_SPAWN_MODE, Math.max( 0, Math.min( 2, value ) ) );
+	public static void exoSpawnSteps( int value ) {
+		put( KEY_EXO_SPAWN_STEPS, Math.max( 0, Math.min( 4, value ) ) );
 	}
 
-	public static int exoSpawnMode() {
-		return getInt( KEY_EXO_SPAWN_MODE, 0 );
+	public static int exoSpawnSteps() {
+		if (contains( KEY_EXO_SPAWN_STEPS )) {
+			return Math.max( 0, Math.min( 4, getInt( KEY_EXO_SPAWN_STEPS, 0 ) ) );
+		}
+		//旧存档只有 0/1/2（0%/50%/100%），迁移为 0/2/4 档
+		int old = getInt( KEY_EXO_SPAWN_MODE_OLD, 0 );
+		if (old >= 2) return 4;
+		return Math.max( 0, Math.min( 4, old * 2 ) );
 	}
 
 	//储存仓库：X1 外骨骼替换角色初始护甲（T1；仅解锁后生效）
@@ -121,6 +129,42 @@ public class SPDSettings extends GameSettings {
 
 	public static boolean exoT1Spawn() {
 		return getBoolean( KEY_EXO_T1_SPAWN, false );
+	}
+
+	//机密商店永久解锁：B 系列防弹插板生成池（跨存档保留）
+
+	public static final String KEY_BULLETPROOF_UNLOCKED = "shop_unlocked_bulletproof";
+
+	public static void bulletproofUnlocked( boolean value ) {
+		put( KEY_BULLETPROOF_UNLOCKED, value );
+	}
+
+	public static boolean bulletproofUnlocked() {
+		return getBoolean( KEY_BULLETPROOF_UNLOCKED, false );
+	}
+
+	//储存仓库：B 系列防弹插板替换 T2-T4 护甲的比例（0-4 档，每档 25%；仅解锁后生效）
+
+	public static final String KEY_BULLETPROOF_SPAWN_STEPS = "warehouse_bulletproof_spawn_steps";
+
+	public static void bulletproofSpawnSteps( int value ) {
+		put( KEY_BULLETPROOF_SPAWN_STEPS, Math.max( 0, Math.min( 4, value ) ) );
+	}
+
+	public static int bulletproofSpawnSteps() {
+		return Math.max( 0, Math.min( 4, getInt( KEY_BULLETPROOF_SPAWN_STEPS, 0 ) ) );
+	}
+
+	//储存仓库：B1 防弹插板替换角色初始护甲（T1；仅解锁后生效）
+
+	public static final String KEY_BULLETPROOF_T1_SPAWN = "warehouse_bulletproof_t1_spawn";
+
+	public static void bulletproofT1Spawn( boolean value ) {
+		put( KEY_BULLETPROOF_T1_SPAWN, value );
+	}
+
+	public static boolean bulletproofT1Spawn() {
+		return getBoolean( KEY_BULLETPROOF_T1_SPAWN, false );
 	}
 
 	//机密商店永久解锁：女猎手“超级小爱”转职（跨存档保留；未解锁时隼无法在转职界面看到 SUPER_AI 按钮）

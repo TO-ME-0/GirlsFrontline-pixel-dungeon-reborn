@@ -106,6 +106,8 @@ public class BuffIndicator extends Component {
 	public static final int STAR_SHIELD = 55;
 	public static final int SPEEDY      = 56;
 	public static final int FOOD        = 57;
+	//巡游者光环（占位，待美术补图后即可启用）
+	public static final int PROWLER_AURA = 58;
 	public static final int P90_FULL_AUTO       = 60;
 	public static final int CHARGED_STAR_STRIKE = 61;
 	//节日蛋糕（buffs.png / large_buffs.png 索引62，彩虹蛋糕贴图）

@@ -29,6 +29,10 @@ import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.B1Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.B2Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.B3Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.B4Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.LeatherArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.MailArmor;
@@ -174,17 +178,19 @@ public class ScrollOfTransmutation extends InventoryScroll {
 		}
 	}
 
-	//T1-T4 普通护甲与 X1-X4 外骨骼一一对应；T5 板甲没有对应 X，无法嬗变
+	//护甲嬗变为固定链路：X1-X4 → B1-B4 → T1-T4；T1-T4 为链路终点，不再嬗变
 	private static final Class<? extends Armor>[] NORMAL_ARMOR_TIERS = new Class[]{
 			ClothArmor.class, LeatherArmor.class, MailArmor.class, ScaleArmor.class };
+	private static final Class<? extends Armor>[] BULLETPROOF_ARMOR_TIERS = new Class[]{
+			B1Armor.class, B2Armor.class, B3Armor.class, B4Armor.class };
 	private static final Class<? extends Armor>[] EXO_ARMOR_TIERS = new Class[]{
 			X1Armor.class, X2Armor.class, X3Armor.class, X4Armor.class };
 
-	//只有 T1-T4 的普通护甲与 X1-X4 外骨骼可以同阶互转；
-	//带破碎纹章或复合了外骨骼的护甲必须先处理掉，避免纹章/内层护甲数据丢失
+	//带破碎纹章或复合了外骨骼的护甲必须先处理掉，避免纹章/内层护甲数据丢失；
+	//B系列加入嬗变池，且嬗变不要求先在商店解锁
 	private static boolean transmutableArmor( Armor a ){
 		if (a.checkSeal() != null || a.inside != null) return false;
-		for (Class<? extends Armor> c : NORMAL_ARMOR_TIERS) {
+		for (Class<? extends Armor> c : BULLETPROOF_ARMOR_TIERS) {
 			if (a.getClass() == c) return true;
 		}
 		for (Class<? extends Armor> c : EXO_ARMOR_TIERS) {
@@ -197,9 +203,10 @@ public class ScrollOfTransmutation extends InventoryScroll {
 		if (!transmutableArmor(a)) return null;
 
 		int tier = GameMath.gate( 1, a.tier(), 4 );
+		//X → B，B → T，固定同阶一一对应
 		Class<? extends Armor> target = (a instanceof XArmor)
-				? NORMAL_ARMOR_TIERS[tier - 1]
-				: EXO_ARMOR_TIERS[tier - 1];
+				? BULLETPROOF_ARMOR_TIERS[tier - 1]
+				: NORMAL_ARMOR_TIERS[tier - 1];
 
 		Armor n = (Armor)Reflection.newInstance( target );
 		n.clone( a );

@@ -18,7 +18,87 @@ import java.util.ArrayList;
 public class v0_6_X_Changes {
 
     public static void addAllChanges(ArrayList<ChangeInfo> changeInfos) {
+        add_0_6_0_v1_Changes(changeInfos);
         add_0_6_0_Changes(changeInfos);
+    }
+
+    public static void add_0_6_0_v1_Changes( ArrayList<ChangeInfo> changeInfos ) {
+        ChangeInfo changes = new ChangeInfo("v0.6.0v1", true,
+                "本次为 0.6.0 的补丁更新：为六种铁血单位补上了各自的战斗机制，新增查种器仓库页签与图鉴注解，并修复了一批崩溃与显示问题。");
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+
+        //新增
+        changes = new ChangeInfo(Messages.get(ChangesScene.class, "new"), false, null);
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+
+        changes.addButton(new ChangeButton(Icons.get(Icons.SKULL),
+                "铁血单位补强",
+        "_-_ _巡游者_：新增_增伤光环_——周围 1 格内与自身同阵营的存活铁血单位，攻击伤害 +1~2；观察怪物时可以看到光环状态。\n"+
+        "_-_ _切割者_：可以在 2 格外发起攻击（需要路径通畅），并区分_警惕_与_进攻_两种警戒状态。\n"+
+        "_-_ _胡蜂_：每累计命中 3 次，给目标附加 2 回合_虚弱_（攻击 -33%）与 2 回合_眩晕_（移动方向错乱）；未命中不计数。\n"+
+        "_-_ _痛击者_：进入战斗后的前 8 个回合，攻击无视目标 10 点护甲；战斗中会进入_精神集中_状态，命中时会缴械英雄手中未诅咒的武器。\n"+
+        "_-_ _护卫者_：首次被命中时获得相当于当前生命 20% 的护盾，并开始蓄能_护盾反击_。\n"+
+        "_-_ _龙骑兵_：移动速度是普通单位的两倍，进入战斗后的前 4 个回合攻击距离 +1 格。\n"));
+
+        changes.addButton(new ChangeButton(Icons.get(Icons.STATS),
+                "查种器仓库页签",
+        "_-_ _查种器_新增_仓库页签_：可以直接沿用存档仓库中的物品参与查询。\n"+
+        "_-_ 相关数值默认取自 SPD 记录，点击_确认_后才会统一写入，避免误改。\n"+
+        "_-_ 确认后会按新的生成池重建第 2、3 页的相关按钮，并过滤第 4 页中已不合规的已选物品。\n"));
+
+        changes.addButton(new ChangeButton(Icons.get(Icons.MAGNIFY),
+                "图鉴注解",
+        "_-_ 新增图鉴注解接口：物品在收入图鉴后可以自行提供展示用的数值与说明，图鉴里看到的就是局内真实数值。\n"+
+        "_-_ 从主界面进入图鉴时会使用预览角色，不再因缺少英雄而显示异常或感叹号误显示。\n"));
+
+        //调整
+        changes = new ChangeInfo(Messages.get(ChangesScene.class, "changes"), false, null);
+        changes.hardlight( CharSprite.POSITIVE );
+        changeInfos.add(changes);
+
+        changes.addButton(new ChangeButton(
+                new Object[]{Icons.get(Icons.SKULL), Icons.get(Icons.BUFFS),
+                        Icons.get(Icons.STATS), Icons.get(Icons.ARROW)},
+                new String[]{"巡游者光环", "痛击者破甲", "护卫者反击", "龙骑兵数值"},
+                new String[]{
+                        "_-_ 光环现在同时校验_阵营_与_立场_：被_海壬协议_策反或腐化的单位不再享受敌方巡游者的光环，反之亦然。\n"+
+                        "_-_ 新增_巡游者光环_状态，被光环覆盖的单位在观察窗口中可以看到（图标暂为占位图）。\n",
+
+                        "_-_ _破甲窗口_改为整场只开启一次：脱战后重新进入战斗不会再次获得破甲。\n"+
+                        "_-_ 修复了读档后_精神集中_冷却被截断小数的问题。\n",
+
+                        "_-_ _护盾反击_改为附加在护卫者的下一次攻击上，不再是一到时间就无视距离的穿甲打击。\n"+
+                        "_-_ 蓄能 10 回合后进入_蓄势就绪_，在护卫者头顶飘字并播放蓄力音效作为预兆。\n"+
+                        "_-_ 这一次攻击_必定命中_，附加等同于护盾值的额外伤害，射程固定为 2 格（不与索敌精英叠加）。\n"+
+                        "_-_ 每次脱战后再进入战斗都可以重新触发一次；蓄力期间被策反或腐化时会清空护盾与蓄力并丢失目标。\n",
+
+                        "_-_ 生命 20 → _25_，单次伤害 30~35 → _20~25_，攻击间隔 0.5 → _1_，护甲 0~5 → _0_。\n"+
+                        "_-_ 定位调整为高速追击型：移动依旧每回合 2 格，但爆发大幅降低。\n"
+                }, 0.8F));
+
+        //BUG修复
+        changes = new ChangeInfo(Messages.get(ChangesScene.class, "bugfixes"), false, null);
+        changes.hardlight( CharSprite.NEGATIVE );
+        changeInfos.add(changes);
+
+        changes.addButton(new ChangeButton(
+                new Object[]{Icons.get(Icons.SKULL), Icons.get(Icons.GOLD), Icons.get(Icons.BACKPACK)},
+                new String[]{"战斗与怪物", "金库与物品", "界面与显示"},
+                new String[]{
+                        "_-_ 修复了 20 层_小恶魔商店_刷新出空货架、探查时崩溃的问题。\n"+
+                        "_-_ 修复了_背包_遍历过程中偶发 _NoSuchElementException_ 导致的崩溃。\n",
+
+                        "_-_ 修复了_金库_内的物品可以被脚踢或裂隙带走、从而绕过「只能选一种」限制的问题。\n"+
+                        "_-_ 金库物品的落位会校验可达性，掉进裂隙的物品不再直接销毁。\n"+
+                        "_-_ 修复了复活后丢失_矿镐_的问题。\n",
+
+                        "_-_ 修复了全窗口下_蜕变天赋_窗口整体错位的问题。\n"+
+                        "_-_ 修复了 _0 层储存仓库_窗口不适配屏幕尺寸的问题。\n"+
+                        "_-_ 修复了查种总览页中同名目标被重复匹配的问题。\n"+
+                        "_-_ 未开启辅助鉴定时不再显示误导性的 _+0?_ 提示。\n"
+                }, 0.8F));
     }
 
     public static void add_0_6_0_Changes( ArrayList<ChangeInfo> changeInfos ) {

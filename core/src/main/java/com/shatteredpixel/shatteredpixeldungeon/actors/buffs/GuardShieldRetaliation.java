@@ -21,20 +21,22 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
-import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
-import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
+import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
 
 /**
  * 护卫者护盾反击（怪物专用）：
- * 记录获得护盾时的护盾值与“当初攻击它的目标”，倒计时结束后对该目标结算一次必中伤害
- * （必中 = 不判定命中/闪避/格挡/护甲，直接走 Char.damage）。
+ * 获得护盾后开始蓄能，蓄能结束进入“蓄势就绪”状态；
+ * 就绪后护卫者的下一次命中攻击会附加护盾值的额外伤害，且这一次攻击的攻击距离 +1 格。
  */
 public class GuardShieldRetaliation extends Buff {
 	
-	//倒计时：自获得护盾起 10 个游戏回合后结算
+	//蓄能回合数：自获得护盾起 10 个游戏回合后进入蓄势就绪状态
 	public static final int COUNTDOWN = 10;
 	
 	{
@@ -42,35 +44,55 @@ public class GuardShieldRetaliation extends Buff {
 		announced = true;
 	}
 	
-	//获得护盾时记录的护盾值，结算伤害时使用
+	//护盾值：就绪后附加到下一次命中攻击上的额外伤害
 	private int shieldValue = 0;
-	//当初攻击它的目标（角色 id）
-	private int sourceId = -1;
-	//剩余回合数
+	//剩余蓄能回合数
 	private int turnsLeft = COUNTDOWN;
+	//是否已蓄能完成：完成后等待下一次命中的攻击来释放
+	private boolean ready = false;
 	
-	public void setGuardShield( int shieldValue, Char source ){
+	public void setGuardShield( int shieldValue ){
 		this.shieldValue = shieldValue;
-		this.sourceId = source == null ? -1 : source.id();
 		this.turnsLeft = COUNTDOWN;
-		//从下一回合开始计时，保证是“获得护盾起 10 回合后”结算
+		this.ready = false;
+		//从下一回合开始计时
 		postpone( TICK );
+	}
+	
+	public boolean isReady(){
+		return ready;
+	}
+	
+	public int shieldValue(){
+		return shieldValue;
 	}
 	
 	@Override
 	public boolean act() {
+		//已就绪：等待护卫者打出一次命中的攻击来释放，不再占用行动时间
+		if (ready) {
+			deActivate();
+			return true;
+		}
+		
 		if (--turnsLeft <= 0) {
-			Char victim = sourceId == -1 ? null : (Char)Actor.findById( sourceId );
-			//必中伤害：直接结算，不经过命中、闪避、格挡、护甲的任何判定
-			if (victim != null && victim.isAlive() && target.isAlive()) {
-				victim.damage( shieldValue, target );
-			}
-			detach();
+			ready = true;
+			announceReady();
+			deActivate();
 			return true;
 		}
 		
 		spend( TICK );
 		return true;
+	}
+	
+	//蓄能完成时在护卫者头顶飘字并播放蓄力音效
+	private void announceReady() {
+		if (target.sprite == null || target.pos < 0 || !Dungeon.level.heroFOV[target.pos]) {
+			return;
+		}
+		target.sprite.showStatus( CharSprite.WARNING, Messages.get(this, "omen") );
+		Sample.INSTANCE.play( Assets.Sounds.CHARGEUP, 1f, 0.9f );
 	}
 	
 	@Override
@@ -81,7 +103,8 @@ public class GuardShieldRetaliation extends Buff {
 	
 	@Override
 	public String iconTextDisplay() {
-		return Integer.toString( Math.max( turnsLeft, 0 ) );
+		//就绪后不再显示倒计时
+		return ready ? "" : Integer.toString( Math.max( turnsLeft, 0 ) );
 	}
 	
 	@Override
@@ -91,26 +114,28 @@ public class GuardShieldRetaliation extends Buff {
 	
 	@Override
 	public String desc() {
-		return Messages.get(this, "desc", Math.max( turnsLeft, 0 ), shieldValue);
+		return ready
+				? Messages.get(this, "desc_ready", shieldValue)
+				: Messages.get(this, "desc", Math.max( turnsLeft, 0 ), shieldValue);
 	}
 	
 	private static final String SHIELD_VALUE = "shield_value";
-	private static final String SOURCE_ID = "source_id";
 	private static final String TURNS_LEFT = "turns_left";
+	private static final String READY = "ready";
 	
 	@Override
 	public void storeInBundle( Bundle bundle ) {
 		super.storeInBundle( bundle );
 		bundle.put( SHIELD_VALUE, shieldValue );
-		bundle.put( SOURCE_ID, sourceId );
 		bundle.put( TURNS_LEFT, turnsLeft );
+		bundle.put( READY, ready );
 	}
 	
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle( bundle );
 		shieldValue = bundle.getInt( SHIELD_VALUE );
-		sourceId = bundle.getInt( SOURCE_ID );
 		turnsLeft = bundle.getInt( TURNS_LEFT );
+		ready = bundle.getBoolean( READY );
 	}
 }

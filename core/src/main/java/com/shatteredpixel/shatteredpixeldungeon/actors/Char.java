@@ -547,6 +547,12 @@ public abstract class Char extends Actor {
 			hitMissIcons = FloatingText.getHitReasonIcons(attacker, INFINITE_ACCURACY, defender, defStat);
 			return true;
 		}
+		
+		//必中技（如护卫者蓄势反击）：直接命中，不掷命中/闪避
+		if (attacker.forcesHit()){
+			hitMissIcons = new int[0];
+			return true;
+		}
 
 		float acuRoll = Random.Float( acuStat );
 		if (attacker.buff(Bless.class) != null) acuRoll *= 1.25f;
@@ -604,6 +610,11 @@ public abstract class Char extends Actor {
 	//破甲：攻击方本次攻击无视的护甲点数，默认为 0；特殊怪物可覆写（如痛击者战斗初期的无视护甲）
 	public int armorPierce(){
 		return 0;
+	}
+	
+	//必中：攻击方本次攻击是否跳过命中判定，默认为 false；特殊怪物可覆写（如护卫者的蓄势反击）
+	public boolean forcesHit(){
+		return false;
 	}
 
 	public int damageRoll() {

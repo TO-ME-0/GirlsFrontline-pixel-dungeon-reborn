@@ -16,6 +16,11 @@ import com.shatteredpixel.shatteredpixeldungeon.items.ColorItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.B1Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.B2Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.B3Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.B4Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.BArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.X1Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.X2Armor;
@@ -556,9 +561,14 @@ public class SeedFindScene extends PixelScene {
         return SPDSettings.p90Unlocked() && SPDSettings.p90Spawn();
     }
 
-    //X 系列外骨骼（X2-X4）是否进入生成池：需永久解锁且替换 T2-T4 概率不为 0
+    //X 系列外骨骼（X2-X4）是否进入生成池：需永久解锁且替换比例不为 0
     private static boolean exoInPool() {
-        return SPDSettings.exoArmorUnlocked() && SPDSettings.exoSpawnMode() > 0;
+        return SPDSettings.exoArmorUnlocked() && SPDSettings.exoSpawnSteps() > 0;
+    }
+
+    //B 系列防弹插板（B2-B4）是否进入生成池：需永久解锁且替换比例不为 0
+    private static boolean bulletproofInPool() {
+        return SPDSettings.bulletproofUnlocked() && SPDSettings.bulletproofSpawnSteps() > 0;
     }
 
     //候选物品是否在当前生成池内（P90 常态权重为 0，需按仓库开关决定）
@@ -566,11 +576,18 @@ public class SeedFindScene extends PixelScene {
         return cls != P90.class || p90InPool();
     }
 
-    //已选外骨骼是否仍可能产出：X1 走初始护甲开关，X2-X4 走替换概率
+    //已选外骨骼是否仍可能产出：X1 走初始护甲开关，X2-X4 走替换比例
     private static boolean exoItemInPool(XArmor armor) {
         if (!SPDSettings.exoArmorUnlocked())
             return false;
-        return armor instanceof X1Armor ? SPDSettings.exoT1Spawn() : SPDSettings.exoSpawnMode() > 0;
+        return armor instanceof X1Armor ? SPDSettings.exoT1Spawn() : SPDSettings.exoSpawnSteps() > 0;
+    }
+
+    //已选防弹插板是否仍可能产出：B1 走初始护甲开关，B2-B4 走替换比例
+    private static boolean bulletproofItemInPool(BArmor armor) {
+        if (!SPDSettings.bulletproofUnlocked())
+            return false;
+        return armor instanceof B1Armor ? SPDSettings.bulletproofT1Spawn() : SPDSettings.bulletproofSpawnSteps() > 0;
     }
 
     // ======================== 新窗口（仅第一页实现，其余留空） ========================
@@ -786,11 +803,17 @@ public class SeedFindScene extends PixelScene {
                 if (category.probs[i] >= 0f)
                     g.items.add((Class<? extends Item>) category.classes[i]);
             //X 系列外骨骼：randomArmor 替换 T2-T4 护甲的产物，不在 ARMOR.classes 中，需手动列入候选
-            //仅在外骨骼已解锁且替换概率不为 0 时才会产出
+            //仅在外骨骼已解锁且替换比例不为 0 时才会产出
             if (exoInPool()) {
                 g.items.add(X2Armor.class);
                 g.items.add(X3Armor.class);
                 g.items.add(X4Armor.class);
+            }
+            //B 系列防弹插板：同样由 randomArmor 替换 T2-T4 产出，与 X 共用替换预算
+            if (bulletproofInPool()) {
+                g.items.add(B2Armor.class);
+                g.items.add(B3Armor.class);
+                g.items.add(B4Armor.class);
             }
             groups.add(g);
 
@@ -1020,6 +1043,9 @@ public class SeedFindScene extends PixelScene {
                     removeItem(item);
                     changed = true;
                 } else if (item instanceof XArmor && !exoItemInPool((XArmor) item)) {
+                    removeItem(item);
+                    changed = true;
+                } else if (item instanceof BArmor && !bulletproofItemInPool((BArmor) item)) {
                     removeItem(item);
                     changed = true;
                 }
