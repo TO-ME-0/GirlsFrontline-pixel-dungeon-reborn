@@ -37,4 +37,10 @@ public class PlateArmor extends Armor {
 	public int tier() {
 		return 5;
 	}
+
+	//UX 外骨骼：闪避固定额外判定 2 次，不随等级成长
+	@Override
+	public int extraEvasionRolls(){
+		return 2;
+	}
 }

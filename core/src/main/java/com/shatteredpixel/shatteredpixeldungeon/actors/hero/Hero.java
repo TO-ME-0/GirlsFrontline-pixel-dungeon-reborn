@@ -704,6 +704,15 @@ public class Hero extends Char {
 		return Math.round(evasion);
 	}
 
+	//破甲：取当前所持武器的破甲值，因此近战与投掷 .50 口径都会生效（如 M99）
+	@Override
+	public int armorPierce(){
+		if (belongings.weapon() instanceof Weapon){
+			return ((Weapon) belongings.weapon()).armorPierce();
+		}
+		return 0;
+	}
+
 	@Override
 	public String defenseVerb() {
 		Combo.ParryTracker parry = buff(Combo.ParryTracker.class);

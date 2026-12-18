@@ -59,22 +59,8 @@ public abstract class XArmor extends Armor {
 	}
 
 	//基础比同阶护甲多1次闪避判定，每升5级再多1次
+	@Override
 	public int extraEvasionRolls(){
 		return 1 + buffedLvl() / 5;
-	}
-
-	//在Char.hit()中调用：额外进行若干次闪避判定，取对防守方最有利的结果
-	//所有修正系数均为正数乘区，先取最大值再乘系数与逐次乘系数等价
-	public static float extraEvasionRolls( Char defender, float defRoll, float defStat ){
-		if (defender instanceof Hero){
-			Armor armor = ((Hero) defender).belongings.armor();
-			if (armor instanceof XArmor){
-				int extra = ((XArmor) armor).extraEvasionRolls();
-				for (int i = 0; i < extra; i++){
-					defRoll = Math.max(defRoll, Random.Float(defStat));
-				}
-			}
-		}
-		return defRoll;
 	}
 }

@@ -31,10 +31,10 @@ import com.watabou.utils.Random;
 
 public class Prowler extends Mob {
 	
-	//友方增伤光环：以巡游者为中心 1 格半径内、同阵营且存活的友军，攻击伤害 +1~2（每次攻击随机）
+	//友方增伤光环：以巡游者为中心 1 格半径内、同阵营且存活的友军，攻击伤害 +0~1（每次攻击随机）
 	public static final int AURA_RANGE = 1;
-	public static final int AURA_BONUS_MIN = 1;
-	public static final int AURA_BONUS_MAX = 2;
+	public static final int AURA_BONUS_MIN = 0;
+	public static final int AURA_BONUS_MAX = 1;
 	
 	{
 		spriteClass = ProwlerSprite.class;

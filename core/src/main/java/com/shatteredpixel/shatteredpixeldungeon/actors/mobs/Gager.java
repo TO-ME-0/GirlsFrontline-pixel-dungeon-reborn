@@ -49,6 +49,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.particles.EarthParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SparkParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.MetalShard;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CavesBossLevel;
@@ -541,6 +542,10 @@ public class Gager extends Mob {
 		for (int i = 0; i < shards; i++){
 			items.add(new MetalShard());
 		}
+		//100% 额外掉落 1 件 HK UX 外骨骼，强化等级 +0~+2，无附魔、无诅咒
+		PlateArmor ux = new PlateArmor();
+		ux.upgrade( Random.Int( 0, 2 ) );
+		items.add(ux);
 		Dungeon.level.throwPath(items, pos);
 
 		Badges.validateBossSlain(Badges.Badge.BOSS_SLAIN_3);

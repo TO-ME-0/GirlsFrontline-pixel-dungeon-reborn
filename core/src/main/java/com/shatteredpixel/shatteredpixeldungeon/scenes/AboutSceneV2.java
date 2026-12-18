@@ -83,7 +83,8 @@ public class AboutSceneV2 extends PixelScene {
 	//协力人员名单暂未确定，先保留占位条目，后续编辑此处即可
 	private static final Object[][] TEAM_HELP = {
 			{"协力", 0xB9F0FD, null, "提供文本和建议的群友、以及提供代码和美术支持的 其他地牢开发者", false},
-			{"协力", 0xB9F0FD, null, "暂时占位：ops", false},
+			{"协力", 0xB9F0FD, null, "协力画师：\n ops", false},
+			{"协力", 0xB9F0FD, null, "协力平衡设计：\n 夜末-CO", false},
 		{" ", 0xB9F0FD, null, "待编辑", false},
 	};
 

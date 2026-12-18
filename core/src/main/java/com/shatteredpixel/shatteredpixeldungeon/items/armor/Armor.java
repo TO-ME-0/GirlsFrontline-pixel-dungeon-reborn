@@ -604,6 +604,26 @@ public class Armor extends EquipableItem {
 		return DRMax(buffedLvl());
 	}
 
+	//闪避额外判定次数：默认没有额外判定，具体护甲可覆写（见 XArmor、PlateArmor）
+	public int extraEvasionRolls(){
+		return 0;
+	}
+
+	//在 Char.hit() 中调用：额外进行若干次闪避判定，取对防守方最有利的结果
+	//所有修正系数均为正数乘区，先取最大值再乘系数与逐次乘系数等价
+	public static float extraEvasionRolls( Char defender, float defRoll, float defStat ){
+		if (defender instanceof Hero){
+			Armor armor = ((Hero) defender).belongings.armor();
+			if (armor != null){
+				int extra = armor.extraEvasionRolls();
+				for (int i = 0; i < extra; i++){
+					defRoll = Math.max( defRoll, Random.Float( defStat ) );
+				}
+			}
+		}
+		return defRoll;
+	}
+
 	public int DRMax(int lvl){
 		if (Dungeon.isChallenged(Challenges.NO_ARMOR)){
 			return 1 + tier + lvl + augment.defenseFactor(lvl);

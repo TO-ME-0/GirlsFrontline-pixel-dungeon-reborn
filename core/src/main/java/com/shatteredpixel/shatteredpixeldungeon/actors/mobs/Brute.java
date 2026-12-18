@@ -32,7 +32,7 @@ public class Brute extends Mob {
 		spriteClass = BruteSprite.class;
 		faction = Faction.SANGVIS_FERRI;
 		
-		HP = HT = 15;
+		HP = HT = 10;
 		defenseSkill = 5;
 		baseSpeed = 2f;
 		
@@ -45,7 +45,12 @@ public class Brute extends Mob {
 	
 	@Override
 	public int damageRoll() {
-		return Random.NormalIntRange( 1, 7 );
+		return Random.NormalIntRange( 1, 4 );
+	}
+	
+	@Override
+	public float attackDelay() {
+		return 0.5f;
 	}
 	
 	@Override
@@ -55,6 +60,6 @@ public class Brute extends Mob {
 	
 	@Override
 	public int drRoll() {
-		return Random.NormalIntRange(0, 4);
+		return 0;
 	}
 }
