@@ -188,6 +188,51 @@ abstract public class Weapon extends KindOfWeapon {
 			return damage;
 		return enchantment.proc( this, attacker, defender, damage );
 	}
+	//破甲：装备后英雄攻击无视的护甲点数，默认 0；特殊武器可覆写（如 M99）
+	public int armorPierce(){
+		return 0;
+	}
+
+	//===== 霰弹枪（SG 词条）弹量机制，实现见 ShotgunMechanic =====
+	//当前弹量，-1 表示尚未初始化（首次读取时按满弹处理）
+	public int ammo = -1;
+	//本回合是否已经攻击过（用于判定是否自动装填）
+	public boolean shotgunAttacked = false;
+	//巨羚号角剩余的强化射击次数（3/2/1，0 表示未生效）
+	public int hornCharges = 0;
+	//本次攻击是否为"装弹期间打出的弱化一击"，不参与弹量消耗与异常附加
+	public boolean reloadShot = false;
+
+	//弹量上限，返回 0 表示该武器不使用弹量机制
+	public int magSize(){
+		return 0;
+	}
+	//命中后的击退概率
+	public float kickbackChance(){
+		return 0f;
+	}
+	//装弹耗时（攻击延迟/后摇的倍数）
+	public float reloadMultiplier(){
+		return 2f;
+	}
+	//装弹期间打出的弱化一击伤害倍率，返回 0 表示装弹期间无法攻击
+	public float reloadAttackFactor(){
+		return 0f;
+	}
+	//装弹期间弱化一击的击退概率
+	public float reloadAttackKickback(){
+		return kickbackChance();
+	}
+
+	//快捷栏/背包中显示当前弹量（仅霰弹枪）
+	@Override
+	public String status(){
+		if (ShotgunMechanic.isShotgun(this)){
+			return ShotgunMechanic.ammo(this) + "/" + magSize();
+		}
+		return super.status();
+	}
+
 	@Override
 	public int proc( Char attacker, Char defender, int damage ) {
 
@@ -219,6 +264,9 @@ abstract public class Weapon extends KindOfWeapon {
 			}
 		}
 
+		//霰弹枪（SG 词条）：命中后按概率击退目标，并附加流血/迟缓/易伤之一
+		damage = ShotgunMechanic.onHit(attacker, defender, this, damage);
+
 		return damage;
 	}
 	
@@ -241,6 +289,9 @@ abstract public class Weapon extends KindOfWeapon {
 	private static final String BEAM_RAY_MODE   = "beam_ray_mode";
 	private static final String TierThisRun		= "TierThisRun";
 	private static final String FirstUpdateTier	= "FirstUpdateTier";
+	private static final String SHOTGUN_AMMO		= "shotgun_ammo";
+	private static final String SHOTGUN_ATTACKED	= "shotgun_attacked";
+	private static final String HORN_CHARGES		= "horn_charges";
 
 	@Override
 	public void storeInBundle( Bundle bundle ) {
@@ -256,6 +307,9 @@ abstract public class Weapon extends KindOfWeapon {
 		bundle.put( BEAM_RAY_MODE, beamRayMode );
 		bundle.put( FirstUpdateTier, UpdatedTierToLevel);
 		bundle.put( TierThisRun, tier);
+		bundle.put( SHOTGUN_AMMO, ammo );
+		bundle.put( SHOTGUN_ATTACKED, shotgunAttacked );
+		bundle.put( HORN_CHARGES, hornCharges );
 	}
 
 	@Override
@@ -275,6 +329,10 @@ abstract public class Weapon extends KindOfWeapon {
 		UpdatedTierToLevel = bundle.getBoolean( FirstUpdateTier );
 		if (bundle.contains( TierThisRun ))
 			tier = bundle.getInt( TierThisRun );
+		//旧档无弹量相关键时保持未初始化，首次读取时按满弹处理
+		ammo = bundle.contains( SHOTGUN_AMMO ) ? bundle.getInt( SHOTGUN_AMMO ) : -1;
+		shotgunAttacked = bundle.getBoolean( SHOTGUN_ATTACKED );
+		hornCharges = bundle.getInt( HORN_CHARGES );
 	}
 	
 	@Override

@@ -156,6 +156,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfCha
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLivingEarth;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.ShotgunMechanic;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Gun561Old;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.DMR.AK47;
@@ -979,6 +980,9 @@ public class Hero extends Char {
 		checkVisibleMobs();
 		BuffIndicator.refreshHero();
 		BuffIndicator.refreshBoss();
+
+		//霰弹枪：视野中有敌人且上一回合未攻击时，自动装填一弹
+		ShotgunMechanic.onHeroTurn( this );
 
 		if (paralysed > 0) {
 			
@@ -2468,10 +2472,24 @@ public class Hero extends Char {
 		}
 
 		boolean hit;
+		//霰弹枪：本次攻击的延迟倍率（空弹装填、巨羚号角会改变它）
+		float shotgunDelayFactor = 1f;
+		//当前生效的霰弹枪（非 SG 词条武器为 null）
+		Weapon shotgun = ShotgunMechanic.of( belongings.weapon() );
 		try {
 			//磁轨加速弹：贴附且处于射线模式时改为解离法杖式贯穿激光攻击（实现见 BeamFocusAttack）
 			if (BeamFocusAttack.isFocusedWeapon(this)) {
 				hit = BeamFocusAttack.attack(this, enemy);
+			} else if (shotgun != null && ShotgunMechanic.needsReload( shotgun )) {
+				//弹量耗尽：原地装填，本回合不造成伤害
+				shotgunDelayFactor = ShotgunMechanic.reload( this, shotgun, enemy );
+				hit = false;
+			} else if (shotgun != null) {
+				//正常射击：消耗一发弹量，巨羚号角生效时强化攻速与伤害
+				shotgunDelayFactor = ShotgunMechanic.attackDelayFactor( shotgun );
+				ShotgunMechanic.consume( shotgun );
+				hit = attack( enemy, ShotgunMechanic.attackDamageFactor( shotgun ), 0f, 1f );
+				ShotgunMechanic.afterAttack( shotgun );
 			} else {
 				hit = attack( enemy );
 			}
@@ -2480,7 +2498,7 @@ public class Hero extends Char {
 		}
 
 		Invisibility.dispel();
-		spend( attackDelay() );
+		spend( attackDelay() * shotgunDelayFactor );
 
 		if (hit && subClass == HeroSubClass.GLADIATOR){
 			Buff.affect( this, Combo.class ).hit( enemy );

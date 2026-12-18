@@ -34,4 +34,19 @@ public class Usas12 extends ShotGun {
 		tag = Tag.SG;
 	}
 
+	@Override
+	public int magSize(){
+		return 12;
+	}
+
+	@Override
+	public float kickbackChance(){
+		return 0.05f;
+	}
+
+	@Override
+	public float reloadMultiplier(){
+		return 2f;
+	}
+
 }

@@ -29,7 +29,34 @@ public class Win97 extends ShotGun {
 		image = ItemSpriteSheet.WIN97;
 
 		tier = 4;
+		tag = Tag.SG;
 		ACC = 2f; //17.5% boost to accuracy
+	}
+
+	@Override
+	public int magSize(){
+		return 5;
+	}
+
+	@Override
+	public float kickbackChance(){
+		return 0.10f;
+	}
+
+	@Override
+	public float reloadMultiplier(){
+		return 2.5f;
+	}
+
+	//泵动结构：装弹期间仍能打出一发弱化弹，伤害仅10%且击退概率提升至20%
+	@Override
+	public float reloadAttackFactor(){
+		return 0.10f;
+	}
+
+	@Override
+	public float reloadAttackKickback(){
+		return 0.20f;
 	}
 
 }
