@@ -193,7 +193,11 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SA.GROZA;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SA.GUA91;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SA.NagantRevolver;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SA.Welrod;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SG.ColtDefenderMK1;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SG.FostechOrigin12;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SG.Ks23;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SG.Spas12;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SG.Spas15;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SG.Usas12;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SG.Win97;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SMG.M1a1;
@@ -530,9 +534,11 @@ public class Generator {
 					AK47.class,
 					GUA91.class,
 					Gepard.class,
-					AN94.class
+					AN94.class,
+					ColtDefenderMK1.class,
+					Spas12.class
 			};
-			WEP_T4.probs = new float[]{ 6, 5, 5, 5, 4, 6 ,3 };
+			WEP_T4.probs = new float[]{ 6, 5, 5, 5, 4, 6 ,3, 0, 0 };
 			
 			WEP_T5.classes = new Class<?>[]{
 					Sass.class,
@@ -541,10 +547,13 @@ public class Generator {
 					M99.class,
 					SakuraBlade.class,
 					SaigaPlate.class,
-					P90.class
+					P90.class,
+					Spas15.class,
+					FostechOrigin12.class
 			};
-			//P90（末位）默认权重 0：不进入正常局内生成池，需在机密商店永久解锁后由 refreshUnlockables() 放开
-			WEP_T5.probs = new float[]{ 6, 3, 5, 4, 6, 4, 0 };
+			//P90（索引6）默认权重0，机密商店解锁后由 refreshUnlockables() 放开；
+			//新增四把霰弹枪权重0：保留在生成器/图鉴中，但不在地牢自然生成
+			WEP_T5.probs = new float[]{ 6, 3, 5, 4, 6, 4, 0, 0, 0 };
 
 			WEP_T6.classes = new Class<?>[]{
 					SAIGA.class,
@@ -1198,7 +1207,7 @@ public class Generator {
 			Category.WEP_T6
 	};
 
-	//机密商店永久解锁项：P90 位于 WEP_T5.classes 末位，解锁后恢复此生成权重
+	//机密商店永久解锁项：P90 位于 WEP_T5.classes 索引6，解锁后恢复此生成权重
 	private static final int P90_INDEX = 6;
 	private static final float P90_UNLOCKED_PROB = 5;
 

@@ -990,9 +990,6 @@ public class Hero extends Char {
 		BuffIndicator.refreshHero();
 		BuffIndicator.refreshBoss();
 
-		//霰弹枪：视野中有敌人且上一回合未攻击时，自动装填一弹
-		ShotgunMechanic.onHeroTurn( this );
-
 		if (paralysed > 0) {
 			
 			curAction = null;
@@ -2493,11 +2490,17 @@ public class Hero extends Char {
 				//弹量耗尽：原地装填，本回合不造成伤害
 				shotgunDelayFactor = ShotgunMechanic.reload( this, shotgun, enemy );
 				hit = false;
+			} else if (shotgun != null && shotgun.volleyAttack()) {
+				//齐射：消耗全部弹量，每发弹量结算一次伤害，随后补满弹量并进入长装填
+				shotgunDelayFactor = shotgun.volleyReloadMultiplier();
+				hit = ShotgunMechanic.volley( this, shotgun, enemy );
 			} else if (shotgun != null) {
-				//正常射击：消耗一发弹量，巨羚号角生效时强化攻速与伤害
+				//正常射击：先消耗弹量再结算命中，即使被闪避/格挡也算射出了这一发；
+				//巨羚号角生效时强化攻速与伤害
 				shotgunDelayFactor = ShotgunMechanic.attackDelayFactor( shotgun );
 				ShotgunMechanic.consume( shotgun );
-				hit = attack( enemy, ShotgunMechanic.attackDamageFactor( shotgun ), 0f, 1f );
+				float shotBonus = shotgun.consumeShotBonus( this );
+				hit = attack( enemy, ShotgunMechanic.attackDamageFactor( shotgun ), shotBonus, 1f );
 				ShotgunMechanic.afterAttack( shotgun );
 			} else {
 				hit = attack( enemy );

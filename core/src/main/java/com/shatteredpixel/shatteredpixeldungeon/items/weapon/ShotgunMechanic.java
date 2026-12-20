@@ -21,14 +21,12 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon;
 
-import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bleeding;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vulnerable;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
@@ -38,13 +36,11 @@ import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Random;
 
 //霰弹枪（SG 词条）弹量机制：
-//视野中有敌人且本回合未攻击时，每回合装填一弹（不超过弹量上限）；
-//攻击消耗一发弹量，命中后按概率击退目标一格，并使目标获得流血/迟缓/易伤之一；
-//弹量耗尽后再攻击则原地装填（本回合无伤害），耗时按武器的装弹倍数结算。
+//弹量不会自动回复；攻击前先消耗一发弹量，无论是否命中、被闪避或被格挡都算已射出这一发；
+//只有两种装填方式：弹量耗尽后继续攻击会原地装填（本回合无伤害），
+//或在武器动作中主动装填，耗时按武器的紧急装填两倍计算。
 public final class ShotgunMechanic {
 
-	//每回合自动装填的弹量
-	private static final int RELOAD_PER_TURN = 1;
 	//命中附加异常状态的持续时间（回合）
 	private static final float DEBUFF_DURATION = 3f;
 	//击退距离（格）
@@ -66,12 +62,6 @@ public final class ShotgunMechanic {
 		return isShotgun( w ) ? w : null;
 	}
 
-	//当前装备的霰弹枪，未装备则返回 null
-	public static Weapon equipped( Hero hero ){
-		if (hero == null || hero.belongings == null) return null;
-		return of( hero.belongings.weapon() );
-	}
-
 	//当前弹量（弹量未初始化或越界时按满弹处理）
 	public static int ammo( Weapon wep ){
 		if (wep.ammo < 0 || wep.ammo > wep.magSize()){
@@ -82,50 +72,40 @@ public final class ShotgunMechanic {
 
 	//弹量是否已耗尽（下一次攻击将改为原地装填）
 	public static boolean needsReload( Weapon wep ){
-		return isShotgun( wep ) && ammo( wep ) <= 0;
+		return isShotgun( wep ) && wep.consumesAmmo() && ammo( wep ) <= 0;
 	}
 
-	//视野内是否存在活着的敌人
-	public static boolean hasVisibleEnemy( Hero hero ){
-		if (Dungeon.level == null || Dungeon.level.mobs == null) return false;
-		for (Mob mob : Dungeon.level.mobs){
-			if (mob != null && mob.isAlive() && mob.alignment == Char.Alignment.ENEMY
-					&& Dungeon.level.heroFOV[mob.pos]){
-				return true;
+	//消耗一发弹量（每次攻击结算时调用；在命中判定之前调用，闪避/格挡同样消耗）
+	public static void consume( Weapon wep ){
+		if (!isShotgun( wep ) || !wep.consumesAmmo()) return;
+		wep.ammo = Math.max( 0, ammo( wep ) - 1 );
+		wep.updateQuickslot();
+	}
+
+	//齐射：消耗当前全部弹量，每发弹量结算一次伤害，结束后补满弹量
+	public static boolean volley( Hero hero, Weapon wep, Char enemy ){
+		int shots = ammo( wep );
+		if (shots <= 0) return false;
+
+		wep.ammo = 0;
+		wep.updateQuickslot();
+
+		boolean hit = false;
+		for (int i = 0; i < shots && enemy != null && enemy.isAlive(); i++){
+			if (hero.attack( enemy, attackDamageFactor( wep ), 0f, 1f )){
+				hit = true;
 			}
 		}
-		return false;
-	}
 
-	//英雄回合开始：视野内有敌人且上一回合未攻击，则自动装填一弹
-	public static void onHeroTurn( Hero hero ){
-		Weapon wep = equipped( hero );
-		if (wep == null) return;
-
-		if (wep.shotgunAttacked){
-			//上一回合攻击过（含装弹），本回合不装填
-			wep.shotgunAttacked = false;
-			return;
-		}
-
-		if (hasVisibleEnemy( hero ) && ammo( wep ) < wep.magSize()){
-			wep.ammo = Math.min( wep.magSize(), ammo( wep ) + RELOAD_PER_TURN );
-			wep.updateQuickslot();
-		}
-	}
-
-	//消耗一发弹量（每次攻击结算时调用）
-	public static void consume( Weapon wep ){
-		if (!isShotgun( wep )) return;
-		wep.ammo = Math.max( 0, ammo( wep ) - 1 );
-		wep.shotgunAttacked = true;
+		wep.ammo = wep.magSize();
 		wep.updateQuickslot();
+		GLog.i( Messages.get( ShotgunMechanic.class, "volley_reload", wep.name() ) );
+		return hit;
 	}
 
 	//弹量耗尽时的原地装填：补满弹量，返回本次动作的攻击延迟倍率
 	public static float reload( Hero hero, Weapon wep, Char enemy ){
 		wep.ammo = wep.magSize();
-		wep.shotgunAttacked = true;
 		wep.updateQuickslot();
 		GLog.i( Messages.get( ShotgunMechanic.class, "reloading", wep.name() ) );
 

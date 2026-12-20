@@ -15,8 +15,8 @@ allprojects {
         appName = '少前地牢'
         appPackageName = 'com.ngfpixel.gfchemistrypixeldungeon'
 
-        appVersionCode = 675
-        appVersionName = '0.6.0'
+        appVersionCode = 676
+        appVersionName = '0.6.0v1'
 
         appJavaCompatibility = JavaVersion.VERSION_1_8
 

@@ -28,8 +28,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.Ratmogrify;
 import com.watabou.noosa.TextureFilm;
 
-import java.util.Calendar;
-
 public class RatDisloliSprite extends MobSprite {
 
 	public boolean festive;
@@ -42,10 +40,8 @@ public class RatDisloliSprite extends MobSprite {
 
 	public void resetAnims(){
 
-		final Calendar calendar = Calendar.getInstance();
 		//once a year the rat king feels a bit festive!
-		festive = (calendar.get(Calendar.MONTH) == Calendar.DECEMBER
-				&& calendar.get(Calendar.WEEK_OF_MONTH) > 2);
+		festive = Dungeon.isXMAS();
 
 		int c = festive ? 8 : 0;
 

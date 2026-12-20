@@ -166,7 +166,7 @@ public class MagesStaff extends MeleeWeapon {
         }
 
         if (attacker instanceof Hero
-                && MageTalent.rollExcessCharge((Hero) attacker, wand.curCharges >= wand.maxCharges)){
+                && MageTalent.rollExcessCharge((Hero) attacker, wand != null && wand.curCharges >= wand.maxCharges)){
             // 法师（G11）盈能屏障：法杖满能时近战获得屏障（实现见 MageTalent）
             Buff.affect(attacker, Barrier.class).setShield(buffedLvl()*2);
         }
@@ -227,9 +227,10 @@ public class MagesStaff extends MeleeWeapon {
 
     public Item imbueWand(Wand wand, Char owner){
 
-        int oldStaffcharges = this.wand.curCharges;
+        //法杖尚未装填子弹时没有旧wand，旧充能按0处理
+        int oldStaffcharges = this.wand != null ? this.wand.curCharges : 0;
 
-        if (owner == Dungeon.hero() && MageTalent.hasWandPreservation(Dungeon.hero())){
+        if (this.wand != null && owner == Dungeon.hero() && MageTalent.hasWandPreservation(Dungeon.hero())){
             // 法师（G11）法杖保留：消耗计数保留法杖，次数耗尽则补偿奥术树脂（实现见 MageTalent）
             if (MageTalent.spendWandPreservation(Dungeon.hero())){
                 this.wand.level(0);

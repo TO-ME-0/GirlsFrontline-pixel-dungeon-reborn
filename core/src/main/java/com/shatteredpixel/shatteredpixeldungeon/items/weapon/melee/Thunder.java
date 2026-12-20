@@ -25,10 +25,10 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
-import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Launcher.Launcher;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 
-public class Thunder extends MeleeWeapon {
+public class Thunder extends Launcher {
 
     {
         image = ItemSpriteSheet.THUNDER;
@@ -39,6 +39,8 @@ public class Thunder extends MeleeWeapon {
         dmgBaseMul = 5.5F;
         dmgBaseDiffer = 9;
         dmgUpgradeMul = 3.5F;
+        //保持雷电原本的成长公式，不受 Launcher 的 -0.5 成长差影响
+        dmgUpgradeDiffer = 0F;
         tag = Tag.HG;
     }
 

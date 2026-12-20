@@ -290,7 +290,9 @@ public class Dungeon {
 	public static Level level;
     static final Calendar calendar = Calendar.getInstance();
     public static boolean isXMAS(){
-        if(calendar.get(Calendar.MONTH) == Calendar.DECEMBER && calendar.get(Calendar.DAY_OF_MONTH) >= 17){
+        int month = calendar.get(Calendar.MONTH);
+        int day = calendar.get(Calendar.DAY_OF_MONTH);
+        if(month == Calendar.DECEMBER && day >= 24 && day <= 27){
             return true;
         } else if (isGameMode(WndStartGame.GameMode.CHRISTMAS)) {
 			return true;

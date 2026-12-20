@@ -275,7 +275,7 @@ public class ItemSpriteSheet {
 		assignItemRect(C96,            8, 12);
 	}
 	//t4
-	private static final int WEP_TIER4      =                               xy(9, 9);   //8 slots
+	private static final int WEP_TIER4      =                               xy(9, 9);   //12 slots
 	public static final int WIN97      		= WEP_TIER4+0;
 	public static final int DRAGUNOV      	= WEP_TIER4+1;
 	public static final int AK47         	= WEP_TIER4+2;
@@ -284,6 +284,11 @@ public class ItemSpriteSheet {
 	public static final int AWP             = WEP_TIER4+5;
 	public static final int CROSSBOW        = WEP_TIER4+6;
 	public static final int AN94            = WEP_TIER4+7;
+	//AN94右侧新增：Colt 防卫者 MK1、SPAS-12、SPAS-15、Fostech Origin-12
+	public static final int COLT_DEFENDER_MK1 = AN94+1;
+	public static final int SPAS12            = AN94+2;
+	public static final int SPAS15            = AN94+3;
+	public static final int FOSTECH_ORIGIN12  = AN94+4;
 
 	static{
 		assignItemRect(WIN97,       	15, 15);
@@ -294,6 +299,10 @@ public class ItemSpriteSheet {
 		assignItemRect(AWP,             16, 18);
 		assignItemRect(CROSSBOW,        16, 17);
 		assignItemRect(AN94,         	16, 18);
+		assignItemRect(COLT_DEFENDER_MK1, 13, 14);
+		assignItemRect(SPAS12,            15, 17);
+		assignItemRect(SPAS15,            16, 15);
+		assignItemRect(FOSTECH_ORIGIN12,  16, 15);
 	}
 
 	private static final int WEP_TIER5      =                               xy(1, 9);   //8 slots

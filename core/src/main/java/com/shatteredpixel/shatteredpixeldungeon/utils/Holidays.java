@@ -10,7 +10,7 @@ public class Holidays {
         BREAD_INDEPENDENT,  // 6월 4일 빵복절
         HWEEN,              // 公历10月29日~11月1日 万圣节
         midAutumnFestival,  // 八月十五中秋节
-        XMAS,               // 3rd week of december through first week of january
+        XMAS,               // 公历12月24日~12月27日 圣诞节
         SPRING_FESTIVAL,    // 除夕及正月初一至初七 春节
         LANTERN_FESTIVAL,   // 正月十五 元宵节
         QINGMING,           // 公历4月4日~6日 清明节
@@ -34,11 +34,6 @@ public class Holidays {
         final Calendar calendar = Calendar.getInstance();
 
         switch (calendar.get(Calendar.MONTH)) {
-            case Calendar.JANUARY:
-                if (calendar.get(Calendar.WEEK_OF_MONTH) == 1)
-                    holiday = Holiday.XMAS;
-                break;
-
             case Calendar.MAY:
                 if (calendar.get(Calendar.WEEK_OF_MONTH) == 4)
                     holiday = Holiday.BREAD_INDEPENDENT;
@@ -58,7 +53,8 @@ public class Holidays {
                 break;
 
             case Calendar.DECEMBER:
-                if (calendar.get(Calendar.WEEK_OF_MONTH) >= 3)
+                if (calendar.get(Calendar.DAY_OF_MONTH) >= 24
+                        && calendar.get(Calendar.DAY_OF_MONTH) <= 27)
                     holiday = Holiday.XMAS;
                 break;
         }

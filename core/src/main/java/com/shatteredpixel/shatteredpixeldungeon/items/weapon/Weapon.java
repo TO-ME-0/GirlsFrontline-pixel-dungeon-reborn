@@ -69,6 +69,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Vampir
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FocusSpark;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
@@ -195,11 +196,35 @@ abstract public class Weapon extends KindOfWeapon {
 		return 0;
 	}
 
+	//是否消耗弹量，默认消耗；部分武器在满足条件后可无限射击（如 Fostech Origin-12）
+	public boolean consumesAmmo(){
+		return true;
+	}
+
+	//下一次射击附带的额外伤害，返回 0 表示无；调用后视为已消耗（如 SPAS-12 的荆棘护盾）
+	public float consumeShotBonus( Hero hero ){
+		return 0f;
+	}
+
+	//齐射模式：攻击消耗全部弹量，并按弹量数结算多次伤害（如 Colt 防卫者 MK1）
+	public boolean volleyAttack(){
+		return false;
+	}
+
+	//齐射后的装填延迟倍率
+	public float volleyReloadMultiplier(){
+		return 4f;
+	}
+
+	//击杀钩子：武器可从击杀中积累资源（如 Fostech Origin-12 的活跃度）
+	public void onKill( Hero hero, Char enemy ){
+	}
+
 	//===== 霰弹枪（SG 词条）弹量机制，实现见 ShotgunMechanic =====
+	//主动装填动作：消耗一回合补满弹量（弹量耗尽后攻击也会触发原地装填）
+	public static final String AC_RELOAD = "RELOAD";
 	//当前弹量，-1 表示尚未初始化（首次读取时按满弹处理）
 	public int ammo = -1;
-	//本回合是否已经攻击过（用于判定是否自动装填）
-	public boolean shotgunAttacked = false;
 	//巨羚号角剩余的强化射击次数（3/2/1，0 表示未生效）
 	public int hornCharges = 0;
 	//本次攻击是否为"装弹期间打出的弱化一击"，不参与弹量消耗与异常附加
@@ -292,7 +317,6 @@ abstract public class Weapon extends KindOfWeapon {
 	private static final String TierThisRun		= "TierThisRun";
 	private static final String FirstUpdateTier	= "FirstUpdateTier";
 	private static final String SHOTGUN_AMMO		= "shotgun_ammo";
-	private static final String SHOTGUN_ATTACKED	= "shotgun_attacked";
 	private static final String HORN_CHARGES		= "horn_charges";
 
 	@Override
@@ -310,7 +334,6 @@ abstract public class Weapon extends KindOfWeapon {
 		bundle.put( FirstUpdateTier, UpdatedTierToLevel);
 		bundle.put( TierThisRun, tier);
 		bundle.put( SHOTGUN_AMMO, ammo );
-		bundle.put( SHOTGUN_ATTACKED, shotgunAttacked );
 		bundle.put( HORN_CHARGES, hornCharges );
 	}
 
@@ -333,7 +356,6 @@ abstract public class Weapon extends KindOfWeapon {
 			tier = bundle.getInt( TierThisRun );
 		//旧档无弹量相关键时保持未初始化，首次读取时按满弹处理
 		ammo = bundle.contains( SHOTGUN_AMMO ) ? bundle.getInt( SHOTGUN_AMMO ) : -1;
-		shotgunAttacked = bundle.getBoolean( SHOTGUN_ATTACKED );
 		hornCharges = bundle.getInt( HORN_CHARGES );
 	}
 	
@@ -378,6 +400,11 @@ abstract public class Weapon extends KindOfWeapon {
 	public ArrayList<String> actions( Hero hero ) {
 		ArrayList<String> actions = super.actions( hero );
 		BeamFocusAttack.addActions( actions, this );
+		//SG 霰弹枪：装备且未满弹时，可主动消耗一回合（装填）补满弹量
+		if (ShotgunMechanic.isShotgun(this) && isEquipped(hero) && consumesAmmo()
+				&& ShotgunMechanic.ammo(this) < magSize()){
+			actions.add( AC_RELOAD );
+		}
 		return actions;
 	}
 
@@ -385,6 +412,33 @@ abstract public class Weapon extends KindOfWeapon {
 	public void execute( Hero hero, String action ) {
 		super.execute( hero, action );
 		BeamFocusAttack.executeAction( this, hero, action );
+
+		if (action.equals( AC_RELOAD )){
+			manualReload( hero );
+		}
+	}
+
+	//主动装填：消耗一回合补满弹量；弹量不会随时间自动回复
+	private void manualReload( Hero hero ){
+		if (!ShotgunMechanic.isShotgun(this)) return;
+		if (!isEquipped(hero)){
+			GLog.w( Messages.get( Weapon.class, "not_equipped" ) );
+			return;
+		}
+		if (ShotgunMechanic.ammo(this) >= magSize()){
+			GLog.i( Messages.get( Weapon.class, "reload_full" ) );
+			return;
+		}
+
+		ammo = magSize();
+		updateQuickslot();
+		if (hero.sprite != null){
+			hero.sprite.showStatus( CharSprite.POSITIVE, Messages.get( Weapon.class, "reload_done", name() ) );
+			hero.sprite.operate( hero.pos );
+		}
+		//主动装填耗时是战斗中弹尽紧急装填的两倍
+		float emergencyReloadDelay = hero.attackDelay() * reloadMultiplier();
+		hero.spendAndNext( emergencyReloadDelay * 2f );
 	}
 
 	@Override

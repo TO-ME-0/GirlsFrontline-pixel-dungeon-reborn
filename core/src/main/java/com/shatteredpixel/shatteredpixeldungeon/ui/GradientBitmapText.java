@@ -94,5 +94,5 @@ public class GradientBitmapText extends BitmapText {
  * 普通日期 `0xCACFC2` 浅灰 `0xA8AEA0` 深灰 微渐变不突兀 
  * 蛋糕节日 `0xFFD700` 金色 `0xFFFFFF` 白色 （保持原有金白渐变）
  * - 新增`applyDateColor()` ： 蛋糕日优先 （`SPDSettings.isSpecialDay()` 时使用金白渐变），否则按节日上色，再否则默认灰
-- 新增`festivalColor()` ：基于`Holidays.holiday` 枚举映射颜色，并额外用`Dungeon.isXMAS()` 覆盖 12 月 17 日起的圣诞窗口
+- 新增`festivalColor()` ：基于`Holidays.holiday` 枚举映射颜色，并额外用`Dungeon.isXMAS()` 覆盖 12 月 24 日至 27 日的圣诞窗口
 - 在`createChildren()` 创建时和`update()` 每秒刷新时都调用`applyDateColor()` ，确保跨午夜日期/节日切换时颜色及时更新 */

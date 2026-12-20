@@ -107,6 +107,8 @@ import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.FerretTuft;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfFireblast;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfFrost;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLightning;
+import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Blazing;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Blocking;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Grim;
@@ -876,6 +878,13 @@ public abstract class Char extends Actor {
 		//HK416天赋：实战经验击杀积累（发射榴弹后重置）
 		if (src instanceof Hero && ((Hero)src).hasTalent(Talent.HK416_EXPERIENCE)){
 			HK416Talent.onKill((Hero)src);
+		}
+		//武器击杀钩子：部分武器可从击杀中积累效果（如 Fostech Origin-12 的活跃度）
+		if (src instanceof Hero){
+			KindOfWeapon weapon = ((Hero)src).belongings.weapon();
+			if (weapon instanceof Weapon){
+				((Weapon)weapon).onKill((Hero)src, this);
+			}
 		}
 	}
 
