@@ -33,6 +33,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.LostBackpack;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SG.FostechOrigin12;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -264,6 +265,13 @@ public class InterlevelScene extends PixelScene {
 							Dungeon.hero().spendToWhole();
 						}
 						Actor.fixTime();
+
+						//换层时清空 Origin-12 活跃度；读档、复活、同层重置不算换层
+						boolean floorChange = mode == Mode.DESCEND || mode == Mode.ASCEND
+								|| mode == Mode.RETURN || mode == Mode.FALL || mode == Mode.ACCESS;
+						if (floorChange && Dungeon.hero() != null){
+							FostechOrigin12.clearAllActivity();
+						}
 
 						switch (mode) {
 							case ACCESS:

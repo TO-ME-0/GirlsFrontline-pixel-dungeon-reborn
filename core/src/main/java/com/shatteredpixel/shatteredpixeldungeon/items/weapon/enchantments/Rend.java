@@ -32,7 +32,7 @@ import com.watabou.utils.Random;
 
 //撕裂：攻击时按概率撕裂目标，使其持续流血
 //触发概率与烈焰（Blazing）完全一致：0级33%、1级50%、2级60%
-//稀有度比烈焰高一级，投放于 uncommon 池
+//稀有度比烈焰高两级，投放于 rare 池
 public class Rend extends Weapon.Enchantment {
 
 	//黑红闪烁：带 period 的辉光会周期性明暗呼吸

@@ -649,6 +649,14 @@ public class VaultLevel extends CityLevel {
 			Room r = room(ch.pos);
 			if (r instanceof VaultFinalRoom){
 				((VaultFinalRoom) r).processHeroStep((Hero) ch);
+			} else if (locked){
+				//封印期间英雄若落到 BOSS 房外（如旧版本传送穿过了锁门），
+				//把入口门重新打开，否则这一层就再也打不完了
+				for (Room room : rooms){
+					if (room instanceof VaultFinalRoom && ((VaultFinalRoom) room).elementalWasSummoned()){
+						((VaultFinalRoom) room).reopenEntryDoor();
+					}
+				}
 			}
 		}
 	}

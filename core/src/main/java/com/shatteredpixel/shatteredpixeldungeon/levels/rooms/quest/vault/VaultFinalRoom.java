@@ -345,11 +345,32 @@ public class VaultFinalRoom extends SpecialRoom {
 			} else if (distance > 12){
 				warnState = 0;
 			}
+		} else if (Dungeon.level.locked){
+			//英雄回到房内后重新封口，保持 BOSS 战的封闭（BOSS 死后楼层已解封，不再锁门）
+			resealEntryDoor();
 		}
 	}
 
 	public boolean elementalWasSummoned(){
 		return lockTriggered;
+	}
+
+	//封印期间英雄若被传到房外（如旧版本的传送磁盘穿过了锁门），把入口门重新打开，
+	//否则两扇门都锁死，BOSS 战就再也无法继续
+	public void reopenEntryDoor(){
+		int cell = Dungeon.level.pointToCell(entryDoor);
+		if (Dungeon.level.map[cell] == Terrain.LOCKED_DOOR){
+			Level.set(cell, Terrain.DOOR);
+			GameScene.updateMap(cell);
+		}
+	}
+
+	private void resealEntryDoor(){
+		int cell = Dungeon.level.pointToCell(entryDoor);
+		if (Dungeon.level.map[cell] == Terrain.DOOR){
+			Level.set(cell, Terrain.LOCKED_DOOR);
+			GameScene.updateMap(cell);
+		}
 	}
 
 	public void unlock(){

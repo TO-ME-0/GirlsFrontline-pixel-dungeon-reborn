@@ -717,15 +717,15 @@ abstract public class Weapon extends KindOfWeapon {
 		
 		public static final Class<?>[] uncommon = new Class<?>[]{
 				Blocking.class, Blooming.class, Elastic.class,
-				Lucky.class, Projecting.class, Unstable.class, Rend.class};
+				Lucky.class, Projecting.class, Unstable.class};
 		
 		public static final Class<?>[] rare = new Class<?>[]{
-				Corrupting.class, Grim.class, Vampiric.class};
+				Corrupting.class, Grim.class, Vampiric.class, Rend.class};
 		
 		private static final float[] typeChances = new float[]{
 				50, //12.5% each
 				40, //6.67% each
-				10  //3.33% each
+				10  //2.5% each
 		};
 		
 		public static final Class<?>[] curses = new Class<?>[]{

@@ -5,13 +5,18 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.GirlsFrontlinePixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.levels.RabbitBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.custom.visuals.TerminalOverlay;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Archs;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ExitButton;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndJournal;
+import com.watabou.glwrap.Blending;
 import com.watabou.noosa.Camera;
 import com.watabou.noosa.audio.Music;
 
 public class JournalScene extends PixelScene {
+
+	private TerminalOverlay terminal;
+
 	@Override
 	public void create() {
 		super.create();
@@ -48,6 +53,19 @@ public class JournalScene extends PixelScene {
 		};
 		exitBtn.setPos((float) Camera.main.width - exitBtn.width(), 0);
 		this.add(exitBtn);
+
+		terminal = new TerminalOverlay( uiCamera.width, uiCamera.height );
+		terminal.camera = uiCamera;
+	}
+
+	@Override
+	public synchronized void draw() {
+		super.draw();
+
+		//终端叠层始终画在所有窗口之上，但不参与输入
+		Blending.setNormalMode();
+		terminal.draw();
+		Blending.setNormalMode();
 	}
 
 	@Override

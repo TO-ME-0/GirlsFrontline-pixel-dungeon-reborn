@@ -1,8 +1,10 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SG;
 
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
@@ -87,6 +89,21 @@ public class FostechOrigin12 extends ShotGun {
 		}
 
 		lastKillTime = now;
+	}
+
+	//换层时清空英雄身上所有 Origin-12 的活跃度（含背包中的）
+	public static void clearAllActivity(){
+		Hero hero = Dungeon.hero();
+		if (hero == null) return;
+
+		for (Item item : hero.belongings){
+			if (item instanceof FostechOrigin12){
+				FostechOrigin12 weapon = (FostechOrigin12)item;
+				weapon.activity = 0;
+				weapon.lastKillTime = -1f;
+				weapon.updateQuickslot();
+			}
+		}
 	}
 
 	@Override

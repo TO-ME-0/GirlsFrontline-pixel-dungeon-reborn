@@ -5,8 +5,14 @@ import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.ChangesScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.BlacksmithSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.DragunSprite;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.GnollSWAPSprite;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.GuardSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.ProwlerSprite;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.StrikerSprite;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.VespidSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.ChangeButton;
@@ -18,8 +24,90 @@ import java.util.ArrayList;
 public class v0_6_X_Changes {
 
     public static void addAllChanges(ArrayList<ChangeInfo> changeInfos) {
+        add_0_6_0_v2_Changes(changeInfos);
         add_0_6_0_v1_Changes(changeInfos);
         add_0_6_0_Changes(changeInfos);
+    }
+
+    public static void add_0_6_0_v2_Changes( ArrayList<ChangeInfo> changeInfos ) {
+        ChangeInfo changes = new ChangeInfo("v0.6.0v2", true,
+                "本次为 0.6.0 的第二轮补丁：新增四把霰弹枪与 B1~B4 防弹插板，重做霰弹枪的弹药与装填规则，并修复了金库、附魔与卡组相关的若干问题。");
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+
+        //新增
+        changes = new ChangeInfo(Messages.get(ChangesScene.class, "new"), false, null);
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+
+        changes.addButton(new ChangeButton(
+                new Object[]{new ItemSprite(ItemSpriteSheet.COLT_DEFENDER_MK1), new ItemSprite(ItemSpriteSheet.SPAS12),
+                        new ItemSprite(ItemSpriteSheet.SPAS15), new ItemSprite(ItemSpriteSheet.FOSTECH_ORIGIN12)},
+                new String[]{"Colt 防卫者 MK1", "SPAS-12", "SPAS-15", "Fostech Origin-12"},
+                new String[]{
+                        "_-_ T4 霰弹枪，武器技能_射击手法_：在普通射击与_齐射_之间切换；齐射模式下每次攻击耗尽全部弹量，每发弹量结算一次伤害。\n",
+
+                        "_-_ T4 霰弹枪，武器技能_荆棘护盾_：开启后，下一次射击附带等同于当前护盾值的额外伤害。\n",
+
+                        "_-_ T5 霰弹枪，武器技能_音籁共鸣_：按当前总防御（护甲、武器、树肤）的 _2 倍_获得护盾，至少 2 点，消耗 1 回合。\n",
+
+                        "_-_ T5 霰弹枪，被动_临界星爆_：10 回合内连续击杀可叠加活跃度，每层提供 1 点穿甲；叠满 20 层后不再消耗弹量。\n"+
+                        "_-_ 活跃度在进入上一层或下一层时清空。\n"
+                }, 0.8F));
+
+        changes.addButton(new ChangeButton(new ItemSprite(ItemSpriteSheet.ARMOR_B1),
+                "B1~B4 防弹插板",
+        "_-_ 新增_IOP B1~B4 防弹插板_：基础抵挡 0-1 / 0-2 / 0-3 / 0-4，升级上限分别 +1 / +2 / +2 / +3。\n"+
+        "_-_ 受到攻击时抵挡伤害会_额外判定一次_，每升 5 级再 +1 次；每多一次额外判定，移速与闪避 -10%（最多 3 次）。\n"+
+        "_-_ 可在_0 层商店_获得，并已加入_图鉴_与_测试模式护甲生成器_。\n"+
+        "_-_ 护甲嬗变改为固定对应：_X1~X4 → B1~B4 → T1~T4_，不会再随机换型。\n"));
+
+        //调整
+        changes = new ChangeInfo(Messages.get(ChangesScene.class, "changes"), false, null);
+        changes.hardlight( CharSprite.POSITIVE );
+        changeInfos.add(changes);
+
+        changes.addButton(new ChangeButton(Icons.get(Icons.STATS),
+                "霰弹枪弹药与装填",
+        "_-_ 弹量不再自动回复：持续接敌不会自动装填，每一发都要自己补。\n"+
+        "_-_ 攻击前先消耗一发弹量，_命中、被闪避或被格挡都算射出这一发_，同样消耗弹药。\n"+
+        "_-_ 装填只有两种方式：弹量耗尽后继续攻击会_原地装填_（本回合无伤害），或在武器动作中_主动装填_。\n"+
+        "_-_ 主动装填的耗时为战斗中紧急装填的 _2 倍_。\n"));
+
+        changes.addButton(new ChangeButton(new ItemSprite(ItemSpriteSheet.THUNDER),
+                "雷电手枪",
+        "_-_ _雷电手枪_现在也能触发 _.50_ 子弹（飞镖）的效果。\n"));
+
+        changes.addButton(new ChangeButton(Icons.get(Icons.BUFFS),
+                "撕裂附魔稀有度",
+        "_-_ _撕裂_附魔的稀有度由 _uncommon_ 上调为 _rare_，单个抽取概率由 6.67% 降至 _2.5%_。\n"+
+        "_-_ 流血强度维持不变，仍是本次伤害的 _1/3_。\n"));
+
+        changes.addButton(new ChangeButton(Icons.get(Icons.dandeline),
+                "丹德莱插卡",
+        "_-_ _SPAS-12_ 与 _Colt 防卫者 MK1_ 现在可以在_丹德莱抽卡器_中插入，换取各自的卡牌。\n"));
+
+        changes.addButton(new ChangeButton(Icons.get(Icons.STATS),
+                "其他调整",
+        "_-_ 四把新霰弹枪的掉落权重设为 _0_：不会在地牢中自然生成，只出现在武器生成器、图鉴与测试模式中。\n"+
+        "_-_ 圣诞活动时间调整为 _12.24 ~ 12.27_，共四天。\n"));
+
+        //BUG修复
+        changes = new ChangeInfo(Messages.get(ChangesScene.class, "bugfixes"), false, null);
+        changes.hardlight( CharSprite.NEGATIVE );
+        changeInfos.add(changes);
+
+        changes.addButton(new ChangeButton(
+                new Object[]{Icons.get(Icons.SKULL), Icons.get(Icons.BACKPACK)},
+                new String[]{"金库", "战斗与物品"},
+                new String[]{
+                        "_-_ 修复了可以通过_手枪套_（未来之星的副手）把武器带进金库的问题：进库时副手会随背包一起暂存，出库原样归还。\n"+
+                        "_-_ 修复了_金库 BOSS 战_中使用_传送磁盘_会被传到房间外、且再也回不去的问题：封印期间随机传送只会落在封锁区域内，旧档若已在房外会自动重新打开入口门。\n",
+
+                        "_-_ 修复了 _56-2 式_榴弹没有冷却的问题。\n"+
+                        "_-_ 修复了_法师法杖_在 imbueWand 时可能出现的空指针。\n"+
+                        "_-_ 修正了 _SPAS-15 音籁共鸣_日志中总防御与护盾数值顺序颠倒的问题。\n"
+                }, 0.8F));
     }
 
     public static void add_0_6_0_v1_Changes( ArrayList<ChangeInfo> changeInfos ) {
@@ -33,15 +121,6 @@ public class v0_6_X_Changes {
         changes.hardlight(Window.TITLE_COLOR);
         changeInfos.add(changes);
 
-        changes.addButton(new ChangeButton(Icons.get(Icons.SKULL),
-                "铁血单位补强",
-        "_-_ _巡游者_：新增_增伤光环_——周围 1 格内与自身同阵营的存活铁血单位，攻击伤害 +0~1；观察怪物时可以看到光环状态。\n"+
-        "_-_ _切割者_：可以在 2 格外发起攻击（需要路径通畅），并区分_警惕_与_进攻_两种警戒状态。\n"+
-        "_-_ _胡蜂_：每累计命中 3 次，给目标附加 2 回合_虚弱_（攻击 -33%）与 2 回合_眩晕_（移动方向错乱）；未命中不计数。\n"+
-        "_-_ _痛击者_：进入战斗后的前 8 个回合，攻击无视目标 10 点护甲；战斗中会进入_精神集中_状态，命中时会缴械英雄手中未诅咒的武器。\n"+
-        "_-_ _护卫者_：首次被命中时获得相当于当前生命 20% 的护盾，并开始蓄能_护盾反击_。\n"+
-        "_-_ _龙骑兵_：移动速度是普通单位的两倍，进入战斗后的前 4 个回合攻击距离 +1 格。\n"));
-
         changes.addButton(new ChangeButton(Icons.get(Icons.STATS),
                 "查种器仓库页签",
         "_-_ _查种器_新增_仓库页签_：可以直接沿用存档仓库中的物品参与查询。\n"+
@@ -53,30 +132,44 @@ public class v0_6_X_Changes {
         "_-_ 新增图鉴注解接口：物品在收入图鉴后可以自行提供展示用的数值与说明，图鉴里看到的就是局内真实数值。\n"+
         "_-_ 从主界面进入图鉴时会使用预览角色，不再因缺少英雄而显示异常或感叹号误显示。\n"));
 
-        //调整
-        changes = new ChangeInfo(Messages.get(ChangesScene.class, "changes"), false, null);
+        //铁血单位补强：把原来的「新增机制」和「后续调整」合并，按怪物逐个排列，图标用各自的贴图
+        changes = new ChangeInfo("铁血单位补强", false, null);
         changes.hardlight( CharSprite.POSITIVE );
         changeInfos.add(changes);
 
-        changes.addButton(new ChangeButton(
-                new Object[]{Icons.get(Icons.SKULL), Icons.get(Icons.BUFFS),
-                        Icons.get(Icons.STATS), Icons.get(Icons.ARROW)},
-                new String[]{"巡游者光环", "痛击者破甲", "护卫者反击", "龙骑兵数值"},
-                new String[]{
-                        "_-_ 光环现在同时校验_阵营_与_立场_：被_海壬协议_策反或腐化的单位不再享受敌方巡游者的光环，反之亦然。\n"+
-                        "_-_ 新增_巡游者光环_状态，被光环覆盖的单位在观察窗口中可以看到（图标暂为占位图）。\n",
+        changes.addButton(new ChangeButton(new ProwlerSprite(), 0.7F,
+                "巡游者",
+        "_-_ 新增_增伤光环_：周围 1 格内与自身同阵营的存活铁血单位，攻击伤害 +0~1；观察怪物时可以看到光环状态。\n"+
+        "_-_ 光环现在同时校验_阵营_与_立场_：被_海壬协议_策反或腐化的单位不再享受敌方巡游者的光环，反之亦然。\n"+
+        "_-_ 新增_巡游者光环_状态，被光环覆盖的单位在观察窗口中可以看到。\n"));
 
-                        "_-_ _破甲窗口_改为整场只开启一次：脱战后重新进入战斗不会再次获得破甲。\n"+
-                        "_-_ 修复了读档后_精神集中_冷却被截断小数的问题。\n",
+        changes.addButton(new ChangeButton(new GnollSWAPSprite(), 0.7F,
+                "切割者",
+        "_-_ 可以在 2 格外发起攻击（需要路径通畅），并区分_警惕_与_进攻_两种警戒状态。\n"));
 
-                        "_-_ _护盾反击_改为附加在护卫者的下一次攻击上，不再是一到时间就无视距离的穿甲打击。\n"+
-                        "_-_ 蓄能 10 回合后进入_蓄势就绪_，在护卫者头顶飘字并播放蓄力音效作为预兆。\n"+
-                        "_-_ 这一次攻击_必定命中_，附加等同于护盾值的额外伤害，射程固定为 2 格（不与索敌精英叠加）。\n"+
-                        "_-_ 每次脱战后再进入战斗都可以重新触发一次；蓄力期间被策反或腐化时会清空护盾与蓄力并丢失目标。\n",
+        changes.addButton(new ChangeButton(new VespidSprite(), 0.7F,
+                "胡蜂",
+        "_-_ 每累计命中 3 次，给目标附加 2 回合_虚弱_（攻击 -33%）与 2 回合_眩晕_（移动方向错乱）；未命中不计数。\n"));
 
-                        "_-_ 生命 20 → _25_，单次伤害 30~35 → _20~25_，攻击间隔 0.5 → _1_，护甲 0~5 → _0_。\n"+
-                        "_-_ 定位调整为高速追击型：移动依旧每回合 2 格，但爆发大幅降低。\n"
-                }, 0.8F));
+        changes.addButton(new ChangeButton(new StrikerSprite(), 0.7F,
+                "痛击者",
+        "_-_ 进入战斗后的前 8 个回合，攻击无视目标 10 点护甲；战斗中会进入_精神集中_状态，命中时会缴械英雄手中未诅咒的武器。\n"+
+        "_-_ _破甲窗口_改为整场只开启一次：脱战后重新进入战斗不会再次获得破甲。\n"+
+        "_-_ 修复了读档后_精神集中_冷却被截断小数的问题。\n"));
+
+        changes.addButton(new ChangeButton(new GuardSprite(), 0.7F,
+                "护卫者",
+        "_-_ 首次被命中时获得相当于当前生命 20% 的护盾，并开始蓄能_护盾反击_。\n"+
+        "_-_ _护盾反击_改为附加在护卫者的下一次攻击上，不再是一到时间就无视距离的穿甲打击。\n"+
+        "_-_ 蓄能 10 回合后进入_蓄势就绪_，在护卫者头顶飘字并播放蓄力音效作为预兆。\n"+
+        "_-_ 这一次攻击_必定命中_，附加等同于护盾值的额外伤害，射程固定为 2 格（不与索敌精英叠加）。\n"+
+        "_-_ 每次脱战后再进入战斗都可以重新触发一次；蓄力期间被策反或腐化时会清空护盾与蓄力并丢失目标。\n"));
+
+        changes.addButton(new ChangeButton(new DragunSprite(), 0.7F,
+                "龙骑兵",
+        "_-_ 移动速度是普通单位的两倍，进入战斗后的前 4 个回合攻击距离 +1 格。\n"+
+        "_-_ 生命 20 → _25_，单次伤害 30~35 → _20~25_，攻击间隔 0.5 → _1_，护甲 0~5 → _0_。\n"+
+        "_-_ 定位调整为高速追击型：移动依旧每回合 2 格，但爆发大幅降低。\n"));
 
         //BUG修复
         changes = new ChangeInfo(Messages.get(ChangesScene.class, "bugfixes"), false, null);

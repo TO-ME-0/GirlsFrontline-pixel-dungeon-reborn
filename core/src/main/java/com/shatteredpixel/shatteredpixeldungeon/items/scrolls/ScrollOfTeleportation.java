@@ -91,6 +91,12 @@ public class ScrollOfTeleportation extends Scroll {
 	
 	public static boolean teleportChar( Char ch ) {
 
+		//楼层被封印时（例如金库 BOSS 战锁死房门），随机传送只能在封锁的连通区域内进行；
+		//否则会穿过锁住的门落到外面，金库 BOSS 房就再也回不去了
+		if (Dungeon.level.locked){
+			return teleportInNonRegularLevel( ch, false );
+		}
+
 		if (!(Dungeon.level instanceof RegularLevel)){
 			return teleportInNonRegularLevel( ch, false );
 		}
@@ -132,6 +138,11 @@ public class ScrollOfTeleportation extends Scroll {
 	}
 	
 	public static boolean teleportPreferringUnseen( Hero hero ){
+		
+		//封印中同样不允许跨出封锁区域，统一按英雄可达的区域随机
+		if (Dungeon.level.locked){
+			return teleportInNonRegularLevel( hero, true );
+		}
 		
 		if (!(Dungeon.level instanceof RegularLevel)){
 			return teleportInNonRegularLevel( hero, true );

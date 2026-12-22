@@ -103,7 +103,7 @@ public class Spas15 extends ShotGun {
 		int shield = Math.max( 2, totalDefense * 2 );
 		Buff.affect( hero, Barrier.class ).setShield( shield );
 
-		GLog.p( Messages.get( this, "resonance", shield, totalDefense ) );
+		GLog.p( Messages.get( this, "resonance", totalDefense, shield ) );
 		hero.spendAndNext( Actor.TICK );
 		updateQuickslot();
 	}

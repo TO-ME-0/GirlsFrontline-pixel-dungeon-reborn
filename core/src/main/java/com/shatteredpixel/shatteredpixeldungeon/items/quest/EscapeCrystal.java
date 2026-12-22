@@ -24,6 +24,8 @@ package com.shatteredpixel.shatteredpixeldungeon.items.quest;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.GunSwap;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.VaultTokenDoor;
@@ -32,6 +34,7 @@ import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.TestBag;
 import com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
@@ -288,6 +291,8 @@ public class EscapeCrystal extends Item {
 	public static String QUICKSLOTS = "quickslots";
 	public static String GOLD       = "gold";
 	public static String ENERGY     = "energy";
+	public static String SIDEARM    = "sidearm";
+	public static String SIDEARM_WEAPON = "sidearm_weapon";
 
 	public void storeHeroBelongings( Hero hero ){
 		storedItems = new Bundle();
@@ -295,6 +300,23 @@ public class EscapeCrystal extends Item {
 		TestBag testBag = hero.belongings.getItem(TestBag.class);
 		if (testBag != null)
 			testBag.detach(hero.belongings.backpack);
+
+		//未来之星的副手（手枪套）武器挂在 GunSwap buff 里，不属于 belongings，
+		//单清背包并不能把它收走，会被借换枪之便带进金库，因此这里一并暂存并从身上移除
+		GunSwap gunSwap = hero.buff(GunSwap.class);
+		if (gunSwap != null){
+			Bundle sidearm = new Bundle();
+			KindOfWeapon holstered = gunSwap.getEquipment(KindOfWeapon.class);
+			if (holstered != null){
+				holstered.stopTrack();
+				sidearm.put(SIDEARM_WEAPON, holstered);
+			}
+			//即使副手为空也要记一笔，出库时据此决定是否把枪套挂回去
+			storedItems.put(SIDEARM, sidearm);
+			//先摘掉武器再解除 buff，避免 ItemBuff.detach 把武器就地拾取或丢到金库里
+			gunSwap.setEquipment(null);
+			gunSwap.detach();
+		}
 		
 		Bundle belongings = new Bundle();
 		hero.belongings.storeInBundle(belongings);
@@ -334,6 +356,19 @@ public class EscapeCrystal extends Item {
 
 		Dungeon.gold = storedItems.getInt(GOLD);
 		Dungeon.energy = storedItems.getInt(ENERGY);
+
+		//把进库时收走的副手（手枪套）挂回去
+		if (storedItems.contains(SIDEARM)){
+			Bundle sidearm = storedItems.getBundle(SIDEARM);
+			GunSwap gunSwap = Buff.affect(hero, GunSwap.class);
+			if (sidearm.contains(SIDEARM_WEAPON)){
+				KindOfWeapon holstered = (KindOfWeapon) sidearm.get(SIDEARM_WEAPON);
+				gunSwap.setEquipment(holstered);
+				holstered.Tracker(hero);
+			}
+			//buff 进库时被摘掉了指示器，这里补回，否则出库后换枪按钮不显示
+			gunSwap.fx(true);
+		}
 
 		if (preserve != null){
 			if (!preserve.collect()) {

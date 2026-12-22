@@ -21,6 +21,8 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.LR.GSH18;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.LR.Wa;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SA.GUA91;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SA.NagantRevolver;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SG.ColtDefenderMK1;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SG.Spas12;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SG.Usas12;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SR.AWP;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SR.MOSINNAGANT;
@@ -65,6 +67,7 @@ public class WeaponToCard {
         // ========== 五、刘氏步枪 阵营（增援/傀儡） ==========
         // —— CommonCard ——
         map.put(Mos.class,           CommonCard.General_Liu.MOS);       // 莫斯伯格防弹板 → MOS
+        map.put(ColtDefenderMK1.class, CommonCard.General_Liu.DEFENDER); // Colt 防卫者 MK1 → 防卫者
         // —— RareCard ——
         map.put(SaigaPlate.class,    RareCard.General_Liu.SAIGA);       // Saiga的防弹板 → SAIGA
 
@@ -75,6 +78,7 @@ public class WeaponToCard {
         map.put(GUA91.class,            CommonCard.UNIVERSAL._9A91);       // 9A-91 → 9A-91
         map.put(C96.class,              CommonCard.UNIVERSAL.C96);         // 毛瑟C96 → C96
         map.put(Usas12.class,           CommonCard.UNIVERSAL.USAS_12);     // S&T USAS-12 → USAS-12
+        map.put(Spas12.class,           CommonCard.UNIVERSAL.SPAS_12);     // SPAS-12 → SPAS-12
         map.put(NagantRevolver.class,   CommonCard.UNIVERSAL.Nagant_M1895); // 纳甘左轮 M1895 → 纳甘左轮
         map.put(Gun561.class,           CommonCard.UNIVERSAL.Type56_1);    // Type 56-1 → 56-1式
 //        map.put(AN94.class,             CommonCard.UNIVERSAL.AN94);
